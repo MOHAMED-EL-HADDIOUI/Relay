@@ -1,12 +1,15 @@
 from __future__ import annotations
-import uuid
+
 import asyncio
-import structlog
+import uuid
 from datetime import datetime
 from typing import Any
-from app.stress.models import StressReport, StressConfig, StressStatus
-from app.stress.scenarios import ALL_SCENARIOS, SCENARIO_MAP
+
+import structlog
+
+from app.stress.models import StressConfig, StressReport, StressStatus
 from app.stress.reliability import ReliabilityScore
+from app.stress.scenarios import ALL_SCENARIOS, SCENARIO_MAP
 
 logger = structlog.get_logger("relay.stress")
 
@@ -75,7 +78,7 @@ class StressRunner:
             )
             await scenario.teardown(self._context)
             return result
-        except asyncio.TimeoutError:
+        except TimeoutError:
             from app.stress.models import StressResult
             return StressResult(
                 scenario_id=scenario.id,

@@ -1,25 +1,33 @@
 from __future__ import annotations
+
+import asyncio
 import time
 import uuid
-import asyncio
+from datetime import datetime
 from typing import Any
-from app.models.schemas import (
-    AgentState, PlanStep, ToolType, TraceEvent, TaskCreate, TaskDetail, TaskResponse,
-)
-from app.agent.state_machine import StateMachine
+
 from app.agent.planner import PlannerAgent
 from app.agent.router import ToolRouter
-from app.tools.search import SearchTool
-from app.tools.database import DatabaseTool
-from app.tools.python_exec import PythonExecTool
-from app.tools.api_client import APIClientTool
+from app.agent.state_machine import StateMachine
+from app.config import get_settings
 from app.memory.redis_memory import RedisMemory
 from app.memory.vector_memory import VectorMemory
-from app.safety.permissions import PermissionChecker
+from app.models.schemas import (
+    AgentState,
+    PlanStep,
+    TaskCreate,
+    TaskDetail,
+    TaskResponse,
+    ToolType,
+    TraceEvent,
+)
 from app.safety.approval import ApprovalManager
+from app.safety.permissions import PermissionChecker
+from app.tools.api_client import APIClientTool
+from app.tools.database import DatabaseTool
+from app.tools.python_exec import PythonExecTool
+from app.tools.search import SearchTool
 from app.tracing.logger import TraceStore, log_tool_call
-from app.config import get_settings
-from datetime import datetime
 
 settings = get_settings()
 

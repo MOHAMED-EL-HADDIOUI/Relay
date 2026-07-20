@@ -1,19 +1,20 @@
 from __future__ import annotations
-import uuid
+
 import time
+import uuid
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class OrgPlan(str, Enum):
+class OrgPlan(StrEnum):
     FREE = "free"
     TEAM = "team"
     BUSINESS = "business"
     ENTERPRISE = "enterprise"
 
 
-class OrgStatus(str, Enum):
+class OrgStatus(StrEnum):
     ACTIVE = "active"
     SUSPENDED = "suspended"
     CANCELLED = "cancelled"

@@ -1,13 +1,13 @@
 from __future__ import annotations
+
 import asyncio
 from datetime import datetime
 from typing import Any
-from app.models.schemas import (
-    ApprovalRequest, ApprovalDecision, RiskLevel, ToolType, AgentState
-)
-from app.tracing.logger import log_state_change, TraceStore
-from app.tracing.metrics import record_approval, record_approval_wait, PENDING_APPROVALS
+
 from app.config import get_settings
+from app.models.schemas import AgentState, ApprovalDecision, ApprovalRequest, RiskLevel, ToolType
+from app.tracing.logger import TraceStore, log_state_change
+from app.tracing.metrics import PENDING_APPROVALS, record_approval, record_approval_wait
 
 settings = get_settings()
 
@@ -50,7 +50,7 @@ class ApprovalManager:
         start = datetime.utcnow()
         try:
             await asyncio.wait_for(event.wait(), timeout=self._timeout)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             decision = ApprovalDecision(decision="reject", reason="Approval timed out")
             self._decisions[task_id] = decision
             self._record_decision(task_id, decision)

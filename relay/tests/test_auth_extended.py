@@ -1,7 +1,8 @@
-import pytest
 from app.security.auth import (
-    AuthManager, TokenPair, APIKeyInfo,
-    extract_bearer_token, extract_api_key,
+    AuthManager,
+    TokenPair,
+    extract_api_key,
+    extract_bearer_token,
 )
 
 

@@ -1,10 +1,9 @@
-import pytest
 import asyncio
+
 from app.workflows.executor import WorkflowExecutor
 from app.workflows.parser import WorkflowParser
 from app.workflows.registry import WorkflowRegistry
-from app.workflows.schema import WorkflowDefinition, StepDefinition, StepType, WorkflowRun, WorkflowStatus
-
+from app.workflows.schema import WorkflowRun, WorkflowStatus
 
 SIMPLE_YAML = """
 name: simple_test

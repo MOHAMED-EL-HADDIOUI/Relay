@@ -1,6 +1,8 @@
 from __future__ import annotations
+
 from typing import Any
-from app.stress.models import StressResult, StressStatus, ScenarioType
+
+from app.stress.models import ScenarioType, StressResult, StressStatus
 from app.stress.scenarios.concurrent_tasks import StressScenario
 
 

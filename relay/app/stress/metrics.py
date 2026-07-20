@@ -1,9 +1,11 @@
 from __future__ import annotations
-import time
-import threading
+
 import statistics
+import threading
+import time
 from collections import deque
 from typing import Any
+
 from app.stress.models import LatencyPercentiles
 
 

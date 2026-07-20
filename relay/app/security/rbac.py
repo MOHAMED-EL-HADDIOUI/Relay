@@ -1,14 +1,17 @@
 from __future__ import annotations
-from enum import Enum
+
+from enum import StrEnum
 from typing import Any
-from fastapi import HTTPException, Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
 from app.security.auth import AuthManager
 
 security = HTTPBearer(auto_error=False)
 
 
-class Permission(str, Enum):
+class Permission(StrEnum):
     TASK_CREATE = "task.create"
     TASK_READ = "task.read"
     TASK_UPDATE = "task.update"

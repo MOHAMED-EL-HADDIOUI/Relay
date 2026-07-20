@@ -1,22 +1,22 @@
 from __future__ import annotations
+
+import base64
 import secrets
 import time
-import base64
-from datetime import datetime, timedelta
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Any
 from urllib.parse import urlencode
-from enum import Enum
 
 
-
-class SSOProvider(str, Enum):
+class SSOProvider(StrEnum):
     OIDC = "oidc"
     SAML = "saml"
     OAUTH2 = "oauth2"
 
 
-class OIDCProvider(str, Enum):
+class OIDCProvider(StrEnum):
     GOOGLE = "google"
     AZURE = "azure"
     OKTA = "okta"

@@ -1,12 +1,13 @@
 from __future__ import annotations
-import uuid
+
 import time
+import uuid
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class UsageType(str, Enum):
+class UsageType(StrEnum):
     LLM_PROMPT_TOKENS = "llm_prompt_tokens"
     LLM_COMPLETION_TOKENS = "llm_completion_tokens"
     TOOL_EXECUTIONS = "tool_executions"

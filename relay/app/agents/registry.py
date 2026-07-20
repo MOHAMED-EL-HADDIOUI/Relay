@@ -1,9 +1,12 @@
 from __future__ import annotations
+
 import uuid
-import structlog
 from datetime import datetime
 from typing import Any
-from app.agents.base import AgentType, AgentCapability
+
+import structlog
+
+from app.agents.base import AgentCapability, AgentType
 
 logger = structlog.get_logger("relay.agents.registry")
 

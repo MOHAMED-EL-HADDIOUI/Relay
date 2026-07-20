@@ -1,11 +1,12 @@
 from __future__ import annotations
+
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class MetricType(str, Enum):
+class MetricType(StrEnum):
     ACCURACY = "accuracy"
     LATENCY = "latency"
     COST = "cost"
@@ -15,7 +16,7 @@ class MetricType(str, Enum):
     SAFETY = "safety"
 
 
-class BenchmarkStatus(str, Enum):
+class BenchmarkStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"

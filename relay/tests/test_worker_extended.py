@@ -1,6 +1,7 @@
+
 import pytest
-import asyncio
-from app.runtime.worker import TaskQueue, QueuedTask, AgentWorker
+
+from app.runtime.worker import AgentWorker, QueuedTask, TaskQueue
 
 
 def test_task_queue_enqueue_dequeue():

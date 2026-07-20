@@ -1,6 +1,5 @@
-import pytest
 from app.security.auth import AuthManager
-from app.security.rbac import RBACMiddleware, Permission
+from app.security.rbac import Permission, RBACMiddleware
 
 
 def test_password_hash():

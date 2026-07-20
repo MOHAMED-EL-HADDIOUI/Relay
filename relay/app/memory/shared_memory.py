@@ -1,15 +1,17 @@
 from __future__ import annotations
+
 import uuid
-import structlog
-from datetime import datetime
-from typing import Any
 from dataclasses import dataclass, field
-from enum import Enum
+from datetime import datetime
+from enum import StrEnum
+from typing import Any
+
+import structlog
 
 logger = structlog.get_logger("relay.memory.shared")
 
 
-class MemoryLevel(str, Enum):
+class MemoryLevel(StrEnum):
     AGENT = "agent"
     TEAM = "team"
     ORGANIZATION = "organization"

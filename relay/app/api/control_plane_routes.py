@@ -1,7 +1,9 @@
 from __future__ import annotations
+
+from typing import Any
+
 from fastapi import APIRouter
 from pydantic import BaseModel
-from typing import Any
 
 router = APIRouter(prefix="/api/cloud/v1/control-plane", tags=["control-plane"])
 

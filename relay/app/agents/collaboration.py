@@ -1,23 +1,25 @@
 from __future__ import annotations
-import uuid
-import structlog
-from datetime import datetime
-from typing import Any
-from enum import Enum
-from dataclasses import dataclass, field
 
-from app.agents.supervisor import SupervisorAgent
-from app.agents.registry import AgentRegistry
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import StrEnum
+from typing import Any
+
+import structlog
+
 from app.agents.capability_matcher import CapabilityMatcher
-from app.messaging.protocol import MessageBus, AgentMessage, MessageType, MessagePriority
-from app.governance.policies import PolicyEngine
+from app.agents.registry import AgentRegistry
+from app.agents.supervisor import SupervisorAgent
 from app.governance.budget import BudgetManager
+from app.governance.policies import PolicyEngine
+from app.messaging.protocol import AgentMessage, MessageBus, MessagePriority, MessageType
 from app.reliability.checkpoint import CheckpointManager
 
 logger = structlog.get_logger("relay.agents.collaboration")
 
 
-class WorkflowStatus(str, Enum):
+class WorkflowStatus(StrEnum):
     PENDING = "pending"
     DECOMPOSING = "decomposing"
     RUNNING = "running"
@@ -27,7 +29,7 @@ class WorkflowStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
-class StepStatus(str, Enum):
+class StepStatus(StrEnum):
     PENDING = "pending"
     ASSIGNED = "assigned"
     RUNNING = "running"

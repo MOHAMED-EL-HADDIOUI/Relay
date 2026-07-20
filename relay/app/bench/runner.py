@@ -1,13 +1,16 @@
 from __future__ import annotations
+
+import asyncio
 import time
 import uuid
-import asyncio
-import structlog
 from datetime import datetime
 from typing import Any
+
+import structlog
+
 from app.bench.models import BenchmarkResult, BenchmarkStatus, ScenarioResult
-from app.bench.scenarios.base import BenchmarkScenario
 from app.bench.scenarios import ALL_SCENARIOS, SCENARIO_MAP
+from app.bench.scenarios.base import BenchmarkScenario
 
 logger = structlog.get_logger("relay.bench")
 
@@ -111,7 +114,7 @@ class BenchmarkRunner:
                 token_usage=exec_result.get("token_usage", 0),
                 cost_usd=exec_result.get("cost_usd", 0.0),
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return ScenarioResult(
                 scenario_id=scenario.id,
                 category=scenario.category.value,

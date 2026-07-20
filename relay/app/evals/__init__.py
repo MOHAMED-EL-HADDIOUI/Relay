@@ -1,4 +1,4 @@
-from app.evals.dataset import EvalDataset, EvalCase
+from app.evals.dataset import EvalCase, EvalDataset
 from app.evals.runner import EvalRunner
 from app.evals.scoring import EvalScorer
 

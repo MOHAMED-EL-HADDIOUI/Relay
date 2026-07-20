@@ -1,9 +1,8 @@
-import pytest
+import time
+
 from app.reliability.checkpoint import CheckpointManager
 from app.reliability.circuit_breaker import CircuitBreaker, CircuitBreakerRegistry, CircuitState
 from app.reliability.idempotency import IdempotencyGuard
-import time
-
 
 # === CheckpointManager ===
 

@@ -1,10 +1,11 @@
 from __future__ import annotations
+
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Any
-from enum import Enum
 
 
-class ScenarioOutcome(str, Enum):
+class ScenarioOutcome(StrEnum):
     SUCCESS = "success"
     PARTIAL = "partial"
     FAILURE = "failure"

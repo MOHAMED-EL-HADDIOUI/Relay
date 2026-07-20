@@ -1,9 +1,10 @@
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
-from app.agents.supervisor import SupervisorAgent, DECOMPOSE_PROMPT
-from app.agents.base import AgentConfig, AgentType
+
+from app.agents.base import AgentType
 from app.agents.specialists import ResearchAgent
+from app.agents.supervisor import DECOMPOSE_PROMPT, SupervisorAgent
 
 
 def test_supervisor_default_config():

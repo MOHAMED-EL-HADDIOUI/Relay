@@ -1,13 +1,21 @@
 from __future__ import annotations
+
 from datetime import datetime
+
 from fastapi import APIRouter, HTTPException
-from app.models.schemas import (
-    TaskCreate, TaskResponse, TaskDetail, ApprovalDecision,
-    ToolRouterDecision,
-    MemoryEntry, SearchQuery, SearchResult,
-)
+
 from app.agent.executor import AgentExecutor
 from app.agent.router import ToolRouter
+from app.models.schemas import (
+    ApprovalDecision,
+    MemoryEntry,
+    SearchQuery,
+    SearchResult,
+    TaskCreate,
+    TaskDetail,
+    TaskResponse,
+    ToolRouterDecision,
+)
 
 # These are initialized in main.py and injected
 executor: AgentExecutor | None = None

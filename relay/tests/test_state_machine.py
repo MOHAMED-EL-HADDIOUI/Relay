@@ -1,7 +1,8 @@
 import pytest
-from app.agent.state_machine import StateMachine, VALID_TRANSITIONS
-from app.tracing.logger import TraceStore
+
+from app.agent.state_machine import VALID_TRANSITIONS, StateMachine
 from app.models.schemas import AgentState
+from app.tracing.logger import TraceStore
 
 
 @pytest.mark.asyncio

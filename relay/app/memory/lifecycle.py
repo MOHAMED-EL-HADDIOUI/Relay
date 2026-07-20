@@ -1,9 +1,12 @@
 from __future__ import annotations
-import structlog
+
 from typing import Any
-from app.memory.vector_memory import VectorMemory
-from app.llm.manager import LLMManager
+
+import structlog
+
 from app.llm.base import LLMMessage
+from app.llm.manager import LLMManager
+from app.memory.vector_memory import VectorMemory
 
 logger = structlog.get_logger("relay.memory.lifecycle")
 

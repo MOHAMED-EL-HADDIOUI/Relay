@@ -1,9 +1,9 @@
+from unittest.mock import MagicMock
+
 import pytest
-import asyncio
-import json
-from unittest.mock import AsyncMock, MagicMock, patch
-from app.llm.providers import ClaudeProvider, OpenAIProvider
+
 from app.llm.base import LLMMessage
+from app.llm.providers import ClaudeProvider, OpenAIProvider
 
 
 @pytest.mark.asyncio

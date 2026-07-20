@@ -1,7 +1,9 @@
 from __future__ import annotations
+
 import uuid
 from datetime import datetime
 from typing import Any
+
 import structlog
 
 logger = structlog.get_logger("relay.reliability.checkpoint")

@@ -1,9 +1,11 @@
 from __future__ import annotations
+
 import asyncio
-import time
 import random
+import time
 from typing import Any
-from app.stress.models import StressResult, StressStatus, ScenarioType
+
+from app.stress.models import ScenarioType, StressResult, StressStatus
 from app.stress.scenarios.concurrent_tasks import StressScenario
 
 
@@ -21,7 +23,7 @@ class NetworkChaosScenario(StressScenario):
         retry_successes = 0
         total_ops = 60
 
-        for i in range(total_ops):
+        for _i in range(total_ops):
             start = time.time()
             retries = 0
             max_retries = 3

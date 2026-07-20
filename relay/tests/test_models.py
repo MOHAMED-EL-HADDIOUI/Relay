@@ -1,7 +1,15 @@
 import pytest
+
 from app.models.schemas import (
-    AgentState, RiskLevel, ToolType, PlanStep, Plan,
-    TaskCreate, TraceEvent, MemoryEntry, SearchResult,
+    AgentState,
+    MemoryEntry,
+    Plan,
+    PlanStep,
+    RiskLevel,
+    SearchResult,
+    TaskCreate,
+    ToolType,
+    TraceEvent,
 )
 
 

@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 import os
-import structlog
-from typing import Any
 from datetime import datetime
+from typing import Any
+
+import structlog
 
 logger = structlog.get_logger("relay.secrets")
 

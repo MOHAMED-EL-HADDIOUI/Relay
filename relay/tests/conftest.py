@@ -1,23 +1,26 @@
-import pytest
 import asyncio
-from app.tracing.logger import TraceStore
-from app.agent.state_machine import StateMachine
-from app.agent.router import ToolRouter
-from app.safety.permissions import PermissionChecker
-from app.safety.approval import ApprovalManager
-from app.safety.approval_policies import ApprovalPolicy
+import os
+
+import pytest
+
+# Disable rate limiting for all tests
+os.environ["RATE_LIMIT_ENABLED"] = "false"
+
 from app.agent.planner import PlannerAgent
-from app.tools.search import SearchTool
-from app.tools.python_exec import PythonExecTool
-from app.tools.api_client import APIClientTool
-from app.memory.redis_memory import RedisMemory
-from app.memory.vector_memory import VectorMemory
-from app.memory.lifecycle import MemoryLifecycle
-from app.security.auth import AuthManager
-from app.security.rbac import RBACMiddleware, Permission
+from app.agent.router import ToolRouter
+from app.agent.state_machine import StateMachine
 from app.evals.dataset import EvalDataset
 from app.evals.scoring import EvalScorer
-from app.runtime.worker import TaskQueue, QueuedTask, AgentWorker
+from app.runtime.worker import TaskQueue
+from app.safety.approval import ApprovalManager
+from app.safety.approval_policies import ApprovalPolicy
+from app.safety.permissions import PermissionChecker
+from app.security.auth import AuthManager
+from app.security.rbac import RBACMiddleware
+from app.tools.api_client import APIClientTool
+from app.tools.python_exec import PythonExecTool
+from app.tools.search import SearchTool
+from app.tracing.logger import TraceStore
 
 
 @pytest.fixture

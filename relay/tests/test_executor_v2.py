@@ -1,6 +1,7 @@
+from unittest.mock import MagicMock
+
 import pytest
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+
 from app.agent.executor_v2 import AgentExecutorV2, TaskStore
 from app.models.schemas import AgentState
 
@@ -120,8 +121,8 @@ async def test_execute_step_unknown_tool():
     ex.trace_store = MagicMock()
     ex.tools = {}
 
-    from app.models.schemas import PlanStep, ToolType
     from app.agent.state_machine import StateMachine
+    from app.models.schemas import PlanStep, ToolType
     from app.tracing.logger import TraceStore
     step = PlanStep(id=1, action="test", tool=ToolType.API_CLIENT)
     sm = StateMachine("t1", TraceStore())

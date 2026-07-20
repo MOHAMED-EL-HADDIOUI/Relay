@@ -1,21 +1,24 @@
-import pytest
-import asyncio
-import time
-from app.plugins.base import (
-    PluginBase, PluginType, PluginState, PluginMeta,
-    AgentPlugin, ToolPlugin, MemoryPlugin, ProviderPlugin,
-    EvaluatorPlugin, PolicyPlugin,
-)
-from app.plugins.manifest import PluginManifest, PluginAuthor
-from app.plugins.registry import PluginRegistry, PluginRecord
-from app.plugins.loader import PluginLoader
-from app.plugins.validation import PluginValidator
-from app.plugins.security import PluginSecurity, Permission
-from app.plugins.lifecycle import PluginLifecycle
-from app.plugins.hooks import HookRegistry, HookPoint, HookRegistration
-from app.plugins.marketplace import PluginMarketplace, MarketplacePlugin
-from datetime import datetime
 
+import pytest
+
+from app.plugins.base import (
+    AgentPlugin,
+    EvaluatorPlugin,
+    MemoryPlugin,
+    PluginBase,
+    PluginMeta,
+    PluginState,
+    PluginType,
+    PolicyPlugin,
+    ToolPlugin,
+)
+from app.plugins.hooks import HookPoint, HookRegistry
+from app.plugins.lifecycle import PluginLifecycle
+from app.plugins.manifest import PluginAuthor, PluginManifest
+from app.plugins.marketplace import MarketplacePlugin, PluginMarketplace
+from app.plugins.registry import PluginRecord, PluginRegistry
+from app.plugins.security import PluginSecurity
+from app.plugins.validation import PluginValidator
 
 # === Base Plugin Tests ===
 
@@ -123,7 +126,7 @@ async def test_tool_plugin_execute():
 async def test_memory_plugin():
     p = DummyMemory()
     await p.store("test")
-    results = await p.search("test")
+    await p.search("test")
     assert await p.delete("1") is True
 
 
@@ -471,7 +474,7 @@ async def test_hook_register_and_execute():
     hr = HookRegistry()
     async def handler(ctx):
         return "hooked"
-    hook_id = hr.register("plugin-1", HookPoint.BEFORE_TASK, handler)
+    hr.register("plugin-1", HookPoint.BEFORE_TASK, handler)
     results = await hr.execute(HookPoint.BEFORE_TASK, {})
     assert len(results) == 1
     assert results[0]["result"] == "hooked"

@@ -1,12 +1,15 @@
 from __future__ import annotations
-import structlog
+
 from typing import Any
-from app.agents.base import BaseAgent, AgentConfig, AgentType, AgentStatus, AgentCapability
-from app.tools.search import SearchTool
+
+import structlog
+
+from app.agents.base import AgentCapability, AgentConfig, AgentStatus, AgentType, BaseAgent
+from app.sandbox.docker_sandbox import DockerSandbox
+from app.tools.api_client import APIClientTool
 from app.tools.database import DatabaseTool
 from app.tools.python_exec import PythonExecTool
-from app.tools.api_client import APIClientTool
-from app.sandbox.docker_sandbox import DockerSandbox
+from app.tools.search import SearchTool
 
 logger = structlog.get_logger("relay.agents.specialists")
 

@@ -1,10 +1,13 @@
 from __future__ import annotations
+
 import asyncio
 import time
-import structlog
-from typing import Any, Callable, Awaitable
 from collections import deque
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from typing import Any
+
+import structlog
 
 logger = structlog.get_logger("relay.worker")
 

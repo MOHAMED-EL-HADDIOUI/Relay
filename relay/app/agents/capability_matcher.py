@@ -1,9 +1,12 @@
 from __future__ import annotations
-import structlog
+
 from typing import Any
+
+import structlog
+
 from app.agents.base import BaseAgent
-from app.llm.manager import LLMManager
 from app.llm.base import LLMMessage
+from app.llm.manager import LLMManager
 
 logger = structlog.get_logger("relay.agents.matcher")
 

@@ -1,37 +1,43 @@
 from __future__ import annotations
-import structlog
+
 from contextlib import asynccontextmanager
+
+import structlog
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from app.config import get_settings
+
 from app.agent.executor_v2 import AgentExecutorV2
-from app.api.routes_v2 import router as router_v2, init_routes_v2
+from app.agents.capability_matcher import CapabilityMatcher
+from app.agents.collaboration import CollaborationEngine
+from app.agents.registry import AgentRegistry
+from app.agents.specialists import create_default_agents
 
 # v3 imports
 from app.agents.supervisor import SupervisorAgent
-from app.agents.specialists import create_default_agents
-from app.agents.registry import AgentRegistry
-from app.agents.capability_matcher import CapabilityMatcher
-from app.agents.collaboration import CollaborationEngine
-from app.messaging.protocol import MessageBus
-from app.governance.policies import PolicyEngine
+from app.api.bench_routes import router as bench_router
+from app.api.control_plane_routes import router as control_plane_router
+
+# v4 new routers
+from app.api.metrics import router as metrics_router
+from app.api.routes_v2 import init_routes_v2
+from app.api.routes_v2 import router as router_v2
+from app.api.routes_v3 import init_v3
+from app.api.routes_v3 import router as router_v3
+from app.api.sso_routes import router as sso_router
+from app.api.stress_routes import router as stress_router
+from app.api.workflow_routes import init_workflows
+from app.api.workflow_routes import router as workflow_router
+from app.config import get_settings
 from app.governance.budget import BudgetManager
+from app.governance.policies import PolicyEngine
+from app.memory.shared_memory import SharedMemory
+from app.messaging.protocol import MessageBus
+from app.plugins.api import router as plugin_router
 from app.reliability.checkpoint import CheckpointManager
 from app.reliability.circuit_breaker import CircuitBreakerRegistry
 from app.reliability.idempotency import IdempotencyGuard
 from app.secrets.manager import SecretsManager
-from app.memory.shared_memory import SharedMemory
 from app.security.auth import AuthManager
-from app.api.routes_v3 import router as router_v3, init_v3
-
-# v4 new routers
-from app.api.metrics import router as metrics_router
-from app.api.workflow_routes import router as workflow_router, init_workflows
-from app.api.sso_routes import router as sso_router
-from app.plugins.api import router as plugin_router
-from app.api.control_plane_routes import router as control_plane_router
-from app.api.bench_routes import router as bench_router
-from app.api.stress_routes import router as stress_router
 
 # rate limiting
 from app.security.rate_limit_middleware import RateLimitMiddleware, create_rate_limiter
@@ -104,7 +110,7 @@ async def lifespan(app: FastAPI):
     # v3 init
     _init_v3_agents()
     message_bus.register_agent("collaboration-engine")
-    collaboration = CollaborationEngine(
+    CollaborationEngine(
         supervisor=supervisor,
         registry=registry,
         message_bus=message_bus,

@@ -1,9 +1,8 @@
+
 import pytest
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
 
 try:
-    from app.tracing.otel import get_tracer, get_meter
+    from app.tracing.otel import get_meter, get_tracer
     HAS_OTEL = True
 except (ImportError, ModuleNotFoundError):
     HAS_OTEL = False

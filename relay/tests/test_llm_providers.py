@@ -1,10 +1,11 @@
-import pytest
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch, PropertyMock
 import json
-from app.llm.providers import ClaudeProvider, OpenAIProvider, PRICING
-from app.llm.manager import LLMManager
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
 from app.llm.base import LLMMessage, LLMResponse
+from app.llm.manager import LLMManager
+from app.llm.providers import PRICING, ClaudeProvider, OpenAIProvider
 
 
 def test_pricing_table():

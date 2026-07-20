@@ -1,26 +1,28 @@
 from __future__ import annotations
+
 import uuid
-import structlog
 from typing import Any
-from fastapi import APIRouter, HTTPException, Depends, Query
+
+import structlog
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.agents.base import AgentType
-from app.agents.supervisor import SupervisorAgent
 from app.agents.registry import AgentRegistry
-from app.messaging.protocol import MessageBus, AgentMessage, MessageType, MessagePriority
-from app.governance.policies import PolicyEngine, AgentPolicy
+from app.agents.supervisor import SupervisorAgent
+from app.evals.dataset import EvalCase, EvalDataset
 from app.governance.budget import BudgetManager
+from app.governance.policies import AgentPolicy, PolicyEngine
+from app.memory.shared_memory import MemoryLevel, SharedMemory
+from app.messaging.protocol import AgentMessage, MessageBus, MessagePriority, MessageType
 from app.reliability.checkpoint import CheckpointManager
 from app.reliability.circuit_breaker import CircuitBreakerRegistry
 from app.reliability.idempotency import IdempotencyGuard
 from app.secrets.manager import SecretsManager
-from app.memory.shared_memory import SharedMemory, MemoryLevel
-from app.simulation.scenarios import Scenario, ExpectedBehavior, DEFAULT_SCENARIOS
-from app.simulation.runner import SimulationRunner
-from app.evals.dataset import EvalDataset, EvalCase
 from app.security.auth import AuthManager
-from app.security.rbac import require_permission, Permission
+from app.security.rbac import Permission, require_permission
+from app.simulation.runner import SimulationRunner
+from app.simulation.scenarios import DEFAULT_SCENARIOS, ExpectedBehavior, Scenario
 
 logger = structlog.get_logger("relay.api.v3")
 
@@ -561,7 +563,7 @@ async def set_secret(
 ) -> dict[str, Any]:
     if not _secrets_manager:
         raise HTTPException(500, "V3 not initialized")
-    success = await _secrets_manager.set_secret(request.name, request.value, request.metadata)
+    await _secrets_manager.set_secret(request.name, request.value, request.metadata)
     return {"status": "set", "name": request.name}
 
 

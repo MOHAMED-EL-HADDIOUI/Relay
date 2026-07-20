@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 import functools
 import logging
-from typing import Any, AsyncIterator, Callable, TypeVar
+from collections.abc import AsyncIterator, Callable
+from typing import Any, TypeVar
 
-from relay_sdk.exceptions import RateLimitError, RelayError
+from relay_sdk.exceptions import RateLimitError
 
 logger = logging.getLogger("relay_sdk")
 

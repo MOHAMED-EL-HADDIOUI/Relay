@@ -1,13 +1,13 @@
 """Relay Platform Python SDK."""
 
-from relay_sdk.client import RelayClient, AsyncRelayClient
+from relay_sdk.client import AsyncRelayClient, RelayClient
 from relay_sdk.exceptions import (
-    RelayError,
+    APIError,
     AuthenticationError,
     NotFoundError,
     RateLimitError,
+    RelayError,
     ValidationError,
-    APIError,
 )
 
 __version__ = "0.1.0"

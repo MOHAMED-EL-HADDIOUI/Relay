@@ -1,34 +1,48 @@
 from __future__ import annotations
+
+import asyncio
+import contextlib
 import time
 import uuid
-import asyncio
-import structlog
+from datetime import datetime
 from typing import Any
-from app.models.schemas import (
-    AgentState, PlanStep, ToolType, RiskLevel,
-    TraceEvent, TaskCreate, TaskDetail, TaskResponse,
-)
-from app.agent.state_machine import StateMachine
+
+import structlog
+
 from app.agent.planner import PlannerAgent
 from app.agent.router import ToolRouter
-from app.tools.search import SearchTool
-from app.tools.database import DatabaseTool
-from app.tools.python_exec import PythonExecTool
-from app.tools.api_client import APIClientTool
+from app.agent.state_machine import StateMachine
+from app.config import get_settings
+from app.llm.manager import LLMManager
+from app.memory.lifecycle import MemoryLifecycle
 from app.memory.redis_memory import RedisMemory
 from app.memory.vector_memory import VectorMemory
-from app.memory.lifecycle import MemoryLifecycle
-from app.safety.permissions import PermissionChecker
+from app.models.schemas import (
+    AgentState,
+    PlanStep,
+    RiskLevel,
+    TaskCreate,
+    TaskDetail,
+    TaskResponse,
+    ToolType,
+    TraceEvent,
+)
 from app.safety.approval import ApprovalManager
+from app.safety.permissions import PermissionChecker
+from app.tools.api_client import APIClientTool
+from app.tools.database import DatabaseTool
+from app.tools.python_exec import PythonExecTool
+from app.tools.search import SearchTool
 from app.tracing.logger import TraceStore, log_tool_call
-from app.tracing.spans import task_span, planner_span, tool_span, memory_span
 from app.tracing.metrics import (
-    record_task_created, record_task_completed, record_task_failed,
+    record_task_completed,
+    record_task_created,
+    record_task_failed,
+)
+from app.tracing.metrics import (
     record_tool_call as metrics_tool_call,
 )
-from app.llm.manager import LLMManager
-from app.config import get_settings
-from datetime import datetime
+from app.tracing.spans import memory_span, planner_span, task_span, tool_span
 
 logger = structlog.get_logger("relay.executor")
 settings = get_settings()
@@ -102,14 +116,10 @@ class AgentExecutorV2:
         self.approval_manager = ApprovalManager(self.trace_store)
 
     async def initialize(self) -> None:
-        try:
+        with contextlib.suppress(Exception):
             await self.redis_memory.connect()
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             await self.vector_memory.connect()
-        except Exception:
-            pass
 
     async def shutdown(self) -> None:
         await self.redis_memory.close()
@@ -189,15 +199,13 @@ class AgentExecutorV2:
                 self.task_store.update(task_id, status=AgentState.MEMORY_UPDATE)
 
                 async with memory_span(task_id, "store", "episodic"):
-                    try:
+                    with contextlib.suppress(Exception):
                         await self.memory_lifecycle.capture(
                             content=f"Task: {task}\nResult: {result}",
                             category="episodic",
                             task_id=task_id,
                             importance=0.7,
                         )
-                    except Exception:
-                        pass
 
                 # COMPLETED
                 await sm.transition(AgentState.COMPLETED, "Done")

@@ -1,10 +1,13 @@
 from __future__ import annotations
+
 import re
-import structlog
 from typing import Any
-from app.models.schemas import ToolType, ToolRouterDecision
-from app.llm.manager import LLMManager
+
+import structlog
+
 from app.llm.base import LLMMessage
+from app.llm.manager import LLMManager
+from app.models.schemas import ToolRouterDecision, ToolType
 
 logger = structlog.get_logger("relay.router")
 
@@ -160,7 +163,7 @@ class ToolRouter:
             )
 
         best = max(scores, key=scores.get)
-        alternatives = [
+        [
             {"tool": t.value, "confidence": round(s, 2)}
             for t, s in sorted(scores.items(), key=lambda x: -x[1])
             if t != best

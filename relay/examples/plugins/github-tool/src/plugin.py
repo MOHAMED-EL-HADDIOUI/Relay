@@ -1,4 +1,4 @@
-from app.plugins.base import ToolPlugin, PluginMeta, PluginType
+from app.plugins.base import PluginMeta, PluginType, ToolPlugin
 
 
 class GitHubTool(ToolPlugin):

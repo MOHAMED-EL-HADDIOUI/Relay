@@ -1,10 +1,12 @@
 from __future__ import annotations
+
 import time
 import uuid
-from typing import Any
 from pathlib import Path
+from typing import Any
+
+from app.workflows.parser import WorkflowParseError, WorkflowParser
 from app.workflows.schema import WorkflowDefinition
-from app.workflows.parser import WorkflowParser, WorkflowParseError
 
 
 class WorkflowRegistry:
@@ -69,7 +71,7 @@ class WorkflowRegistry:
 
     def list_workflows(self, tag: str = "") -> list[dict[str, Any]]:
         results = []
-        for name, entry in self._workflows.items():
+        for _name, entry in self._workflows.items():
             if tag and tag not in entry["tags"]:
                 continue
             results.append({

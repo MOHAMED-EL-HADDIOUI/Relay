@@ -1,11 +1,12 @@
 from __future__ import annotations
+
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class StressStatus(str, Enum):
+class StressStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -13,7 +14,7 @@ class StressStatus(str, Enum):
     TIMEOUT = "timeout"
 
 
-class ScenarioType(str, Enum):
+class ScenarioType(StrEnum):
     CONCURRENT = "concurrent"
     QUEUE_PRESSURE = "queue_pressure"
     DATABASE_CHAOS = "database_chaos"

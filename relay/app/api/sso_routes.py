@@ -1,12 +1,15 @@
 from __future__ import annotations
+
+from typing import Any
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from typing import Any
+
 from app.security.sso import (
-    SSOManager,
     OIDCConfig,
     OIDCProvider,
     SAMLConfig,
+    SSOManager,
     SSOProvider,
 )
 
@@ -91,7 +94,7 @@ async def configure_oidc_provider(config: OIDCProviderConfigRequest) -> dict[str
         role_mapping=config.role_mapping,
         default_role=config.default_role,
     )
-    mgr = manager.register_oidc(config.name, oidc_config)
+    manager.register_oidc(config.name, oidc_config)
     return {
         "status": "configured",
         "name": config.name,
@@ -117,7 +120,7 @@ async def oidc_login(request: OIDCLoginRequest) -> dict[str, Any]:
 @router.post("/oidc/callback")
 async def oidc_callback(code: str, state: str) -> dict[str, Any]:
     manager = get_sso_manager()
-    for name, oidc_mgr in manager._oidc_providers.items():
+    for _name, oidc_mgr in manager._oidc_providers.items():
         callback_data = oidc_mgr.validate_callback(code, state)
         if callback_data:
             claims = {

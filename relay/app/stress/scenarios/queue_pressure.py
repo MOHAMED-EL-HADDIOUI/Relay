@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 import asyncio
 import time
 from typing import Any
-from app.stress.models import StressResult, StressStatus, ScenarioType
+
+from app.stress.models import ScenarioType, StressResult, StressStatus
 from app.stress.scenarios.concurrent_tasks import StressScenario
 
 
@@ -31,7 +33,7 @@ class QueuePressureScenario(StressScenario):
         async def consumer():
             while True:
                 try:
-                    task = await asyncio.wait_for(queue.get(), timeout=2.0)
+                    await asyncio.wait_for(queue.get(), timeout=2.0)
                     start = time.time()
                     await asyncio.sleep(0.01)
                     latency = (time.time() - start) * 1000
@@ -39,7 +41,7 @@ class QueuePressureScenario(StressScenario):
                     metrics.record_success()
                     results["processed"] += 1
                     queue.task_done()
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     break
                 except Exception:
                     metrics.record_failure()

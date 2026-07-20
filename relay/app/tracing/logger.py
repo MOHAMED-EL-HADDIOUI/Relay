@@ -1,7 +1,10 @@
 from __future__ import annotations
-import structlog
+
 from typing import Any
-from app.models.schemas import TraceEvent, StateTransition, ToolType
+
+import structlog
+
+from app.models.schemas import StateTransition, ToolType, TraceEvent
 
 logger = structlog.get_logger("relay.tracing")
 

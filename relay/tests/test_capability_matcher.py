@@ -1,9 +1,9 @@
-import pytest
-import asyncio
 from unittest.mock import AsyncMock, MagicMock
-from app.agents.capability_matcher import CapabilityMatcher, MATCH_PROMPT
+
+import pytest
+
+from app.agents.capability_matcher import MATCH_PROMPT, CapabilityMatcher
 from app.agents.specialists import create_default_agents
-from app.agents.base import AgentType
 
 
 def test_rule_based_match_research():

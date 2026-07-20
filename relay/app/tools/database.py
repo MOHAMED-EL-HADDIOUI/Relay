@@ -1,6 +1,9 @@
 from __future__ import annotations
-import asyncpg
+
 from typing import Any
+
+import asyncpg
+
 from app.config import get_settings
 from app.models.schemas import ToolType
 

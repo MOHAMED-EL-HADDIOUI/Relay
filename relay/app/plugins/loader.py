@@ -1,9 +1,11 @@
 from __future__ import annotations
+
 import importlib
 import importlib.util
 import sys
 from pathlib import Path
 from typing import Any
+
 from app.plugins.base import PluginBase, PluginType
 from app.plugins.manifest import PluginManifest
 

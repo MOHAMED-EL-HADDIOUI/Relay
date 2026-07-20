@@ -1,6 +1,5 @@
-import pytest
-from app.agent.planner import PlannerAgent, TOOL_MAP, RISK_MAP
-from app.models.schemas import ToolType, RiskLevel
+from app.agent.planner import RISK_MAP, TOOL_MAP, PlannerAgent
+from app.models.schemas import RiskLevel, ToolType
 
 
 def test_tool_map_completeness():

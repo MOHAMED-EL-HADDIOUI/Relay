@@ -1,10 +1,15 @@
 from __future__ import annotations
+
 import time
-from typing import Callable, Any
+from collections.abc import Callable
+from typing import Any
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from app.security.rate_limiter import RateLimiter, RateLimitConfig
+
+from app.config import get_settings
+from app.security.rate_limiter import RateLimitConfig, RateLimiter
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -19,6 +24,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._limiter = limiter or RateLimiter()
         self._key_func = key_func or self._default_key
         self._skip_paths = skip_paths or ["/health", "/docs", "/openapi.json", "/metrics"]
+        self._enabled = get_settings().RATE_LIMIT_ENABLED
 
     @staticmethod
     def _default_key(request: Request) -> str:
@@ -33,6 +39,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._limiter.configure(key, config)
 
     async def dispatch(self, request: Request, call_next: Callable) -> Any:
+        if not self._enabled:
+            return await call_next(request)
+
         path = request.url.path
         if any(path.startswith(skip) for skip in self._skip_paths):
             return await call_next(request)

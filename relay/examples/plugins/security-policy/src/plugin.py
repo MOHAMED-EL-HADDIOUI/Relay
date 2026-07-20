@@ -1,4 +1,4 @@
-from app.plugins.base import PolicyPlugin, PluginMeta, PluginType
+from app.plugins.base import PluginMeta, PluginType, PolicyPlugin
 
 
 class SecurityPolicy(PolicyPlugin):

@@ -1,9 +1,12 @@
 from __future__ import annotations
+
+from typing import Any
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from typing import Any
-from app.workflows.parser import WorkflowParser, WorkflowParseError
+
 from app.workflows.executor import WorkflowExecutor
+from app.workflows.parser import WorkflowParseError, WorkflowParser
 from app.workflows.registry import WorkflowRegistry
 
 router = APIRouter(prefix="/api/v3/workflows", tags=["workflows"])

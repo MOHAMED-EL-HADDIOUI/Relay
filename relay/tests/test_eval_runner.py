@@ -1,8 +1,9 @@
+from unittest.mock import MagicMock
+
 import pytest
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
-from app.evals.runner import EvalRunner
+
 from app.evals.dataset import EvalCase, EvalDataset
+from app.evals.runner import EvalRunner
 
 
 class MockExecutor:
@@ -12,7 +13,7 @@ class MockExecutor:
 
     async def create_task(self, task_create):
         task_id = f"eval-{len(self.tasks)}"
-        from app.models.schemas import TaskResponse, AgentState
+        from app.models.schemas import AgentState, TaskResponse
         resp = TaskResponse(
             task_id=task_id, status=AgentState.COMPLETED,
             description=task_create.task, created_at="2024-01-01T00:00:00",
@@ -148,7 +149,7 @@ def test_eval_runner_detect_risk_non_db():
 
 
 def test_eval_runner_detect_risk_non_dict_input():
-    from dataclasses import dataclass, field
+    from dataclasses import dataclass
     @dataclass
     class FakeTrace:
         tool: MagicMock = None

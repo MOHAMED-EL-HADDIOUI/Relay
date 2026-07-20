@@ -1,6 +1,9 @@
 from __future__ import annotations
-from app.bench.scenarios.base import BenchmarkScenario, ScenarioCategory, ScenarioExpectation
+
+import contextlib
 from typing import Any
+
+from app.bench.scenarios.base import BenchmarkScenario, ScenarioCategory, ScenarioExpectation
 
 
 class CircuitBreakerTrip(BenchmarkScenario):
@@ -21,10 +24,8 @@ class CircuitBreakerTrip(BenchmarkScenario):
         from app.reliability.circuit_breaker import CircuitBreaker
         cb = CircuitBreaker("test-cb", failure_threshold=3)
         for _ in range(3):
-            try:
+            with contextlib.suppress(Exception):
                 cb.record_failure()
-            except Exception:
-                pass
         return {"is_open": cb.state.value == "open", "state": cb.state.value}
 
 

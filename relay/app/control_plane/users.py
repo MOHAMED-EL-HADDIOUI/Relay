@@ -1,12 +1,13 @@
 from __future__ import annotations
-import uuid
+
 import time
+import uuid
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class UserRole(str, Enum):
+class UserRole(StrEnum):
     OWNER = "owner"
     ADMIN = "admin"
     DEVELOPER = "developer"
@@ -15,7 +16,7 @@ class UserRole(str, Enum):
     CUSTOM = "custom"
 
 
-class UserStatus(str, Enum):
+class UserStatus(StrEnum):
     ACTIVE = "active"
     INVITED = "invited"
     DISABLED = "disabled"

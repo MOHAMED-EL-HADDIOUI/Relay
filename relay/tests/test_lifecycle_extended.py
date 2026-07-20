@@ -1,7 +1,7 @@
+
 import pytest
-import asyncio
+
 from app.memory.lifecycle import MemoryLifecycle
-from app.memory.shared_memory import SharedMemory
 
 
 class FakeVectorMemory:
@@ -45,10 +45,6 @@ async def test_memory_lifecycle_capture():
 @pytest.mark.asyncio
 async def test_memory_lifecycle_retrieve():
     vm = FakeVectorMemory()
-    vm.search_results = [
-        FakeResult("result 1", 0.9, {"type": "test"}),
-        FakeResult("result 2", 0.7, {"type": "test"}),
-    ] if False else []
 
     from dataclasses import dataclass
     @dataclass

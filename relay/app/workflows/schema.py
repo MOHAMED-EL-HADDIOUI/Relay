@@ -1,11 +1,12 @@
 from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import Any
-from enum import Enum
+
 import uuid
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
 
 
-class StepType(str, Enum):
+class StepType(StrEnum):
     AGENT = "agent"
     PARALLEL = "parallel"
     CONDITION = "condition"
@@ -14,7 +15,7 @@ class StepType(str, Enum):
     LOOP = "loop"
 
 
-class WorkflowStatus(str, Enum):
+class WorkflowStatus(StrEnum):
     DRAFT = "draft"
     VALID = "valid"
     INVALID = "invalid"

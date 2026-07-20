@@ -1,6 +1,8 @@
 from __future__ import annotations
+
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
+
 from opentelemetry import trace
 
 tracer = trace.get_tracer("relay")

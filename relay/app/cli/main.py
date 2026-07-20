@@ -1,14 +1,16 @@
 from __future__ import annotations
-import sys
-import json
+
 import argparse
-import httpx
+import json
+import sys
 from pathlib import Path
 from typing import Any
 
-from app.workflows.parser import WorkflowParser, WorkflowParseError
-from app.workflows.registry import WorkflowRegistry
+import httpx
+
 from app.workflows.executor import WorkflowExecutor
+from app.workflows.parser import WorkflowParseError, WorkflowParser
+from app.workflows.registry import WorkflowRegistry
 
 __version__ = "4.0.0"
 
@@ -122,7 +124,7 @@ def _print_table(headers: list[str], rows: list[list[str]], title: str | None = 
     print("  ".join(f"{h:<{len(h)+2}}" for h in headers))
     print("-" * 70)
     for row in rows:
-        print("  ".join(f"{cell:<{len(h)+2}}" for cell, h in zip(row, headers)))
+        print("  ".join(f"{cell:<{len(h)+2}}" for cell, h in zip(row, headers, strict=False)))
     print("-" * 70)
     print(f"Total: {len(rows)} rows")
 
@@ -154,7 +156,6 @@ def _add_init_command(subparsers: argparse._SubParsersAction) -> None:
 
 
 def cmd_init(args: argparse.Namespace) -> None:
-    import os
     project_name = args.name
     if not project_name:
         project_name = input("Project name: ").strip()
@@ -285,14 +286,14 @@ build/
     (project_dir / ".gitignore").write_text(gitignore)
 
     print(f"Project '{project_name}' created successfully!")
-    print(f"")
-    print(f"Next steps:")
+    print("")
+    print("Next steps:")
     print(f"  cd {project_name}")
-    print(f"  cp .env.example .env")
-    print(f"  # Edit .env with your API keys")
-    print(f"  relay serve")
-    print(f"  relay workflows import workflows/hello_world.yaml")
-    print(f"  relay workflows run hello_world")
+    print("  cp .env.example .env")
+    print("  # Edit .env with your API keys")
+    print("  relay serve")
+    print("  relay workflows import workflows/hello_world.yaml")
+    print("  relay workflows run hello_world")
 
 
 # ── login ──────────────────────────────────────────────────────────────────────

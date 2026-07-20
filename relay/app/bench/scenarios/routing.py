@@ -1,6 +1,8 @@
 from __future__ import annotations
-from app.bench.scenarios.base import BenchmarkScenario, ScenarioCategory, ScenarioExpectation
+
 from typing import Any
+
+from app.bench.scenarios.base import BenchmarkScenario, ScenarioCategory, ScenarioExpectation
 
 
 class RoutingDatabaseQuery(BenchmarkScenario):

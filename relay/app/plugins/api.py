@@ -1,11 +1,14 @@
 from __future__ import annotations
+
+from typing import Any
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from typing import Any
-from app.plugins.registry import PluginRegistry
+
 from app.plugins.lifecycle import PluginLifecycle
-from app.plugins.security import PluginSecurity
 from app.plugins.marketplace import PluginMarketplace
+from app.plugins.registry import PluginRegistry
+from app.plugins.security import PluginSecurity
 from app.plugins.validation import PluginValidator
 
 router = APIRouter(prefix="/api/v4/plugins", tags=["plugins"])
@@ -46,9 +49,8 @@ async def list_plugins(plugin_type: str | None = None):
 
 @router.post("/install")
 async def install_plugin(req: PluginInstallRequest):
-    from app.plugins.base import PluginType
+    from app.plugins.base import PluginBase, PluginType
     from app.plugins.manifest import PluginManifest
-    from app.plugins.base import PluginBase
 
     manifest = PluginManifest(
         name=req.name,

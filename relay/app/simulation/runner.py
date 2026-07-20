@@ -1,8 +1,11 @@
 from __future__ import annotations
+
 import time
+
 import structlog
-from app.simulation.scenarios import Scenario, ScenarioResult, ScenarioOutcome, AgentAction
+
 from app.agents.supervisor import SupervisorAgent
+from app.simulation.scenarios import AgentAction, Scenario, ScenarioOutcome, ScenarioResult
 
 logger = structlog.get_logger("relay.simulation")
 

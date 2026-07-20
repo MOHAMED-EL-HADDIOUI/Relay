@@ -1,6 +1,8 @@
 from __future__ import annotations
+
 import re
 from typing import Any
+
 from app.plugins.manifest import PluginManifest
 
 
@@ -28,9 +30,8 @@ class PluginValidator:
             for perm in manifest.permissions:
                 if perm not in self.VALID_PERMISSIONS:
                     errors.append(f"Unknown permission: {perm}")
-        if manifest.min_relay_version:
-            if not re.match(r"^\d+\.\d+$", manifest.min_relay_version):
-                errors.append(f"Invalid min_relay_version: {manifest.min_relay_version}")
+        if manifest.min_relay_version and not re.match(r"^\d+\.\d+$", manifest.min_relay_version):
+            errors.append(f"Invalid min_relay_version: {manifest.min_relay_version}")
         return errors
 
     def validate_version_compatibility(self, plugin_version: str, min_relay_version: str, relay_version: str) -> bool:

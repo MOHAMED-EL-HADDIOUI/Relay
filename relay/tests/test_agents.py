@@ -1,15 +1,15 @@
 import pytest
-from app.agents.registry import AgentRegistry
+
 from app.agents.base import AgentType
 from app.agents.capability_matcher import CapabilityMatcher
+from app.agents.collaboration import CollaborationEngine, WorkflowStatus
+from app.agents.registry import AgentRegistry
 from app.agents.specialists import create_default_agents
-from app.agents.collaboration import CollaborationEngine, WorkflowStatus, StepStatus
 from app.agents.supervisor import SupervisorAgent
-from app.messaging.protocol import MessageBus
-from app.governance.policies import PolicyEngine
 from app.governance.budget import BudgetManager
+from app.governance.policies import PolicyEngine
+from app.messaging.protocol import MessageBus
 from app.reliability.checkpoint import CheckpointManager
-
 
 # === AgentRegistry ===
 
@@ -143,7 +143,7 @@ def test_agents_have_types():
 
 def test_agents_have_capabilities():
     agents = create_default_agents()
-    for name, agent in agents.items():
+    for _name, agent in agents.items():
         assert len(agent.config.capabilities) > 0
 
 

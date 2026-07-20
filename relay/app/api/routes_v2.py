@@ -1,13 +1,21 @@
 from __future__ import annotations
-from fastapi import APIRouter, HTTPException, Depends
-from app.models.schemas import (
-    TaskCreate, TaskResponse, TaskDetail, ApprovalDecision,
-    ToolRouterDecision, MemoryEntry, SearchQuery, SearchResult,
-)
+
+from fastapi import APIRouter, Depends, HTTPException
+
 from app.agent.executor_v2 import AgentExecutorV2
 from app.agent.router import ToolRouter
+from app.models.schemas import (
+    ApprovalDecision,
+    MemoryEntry,
+    SearchQuery,
+    SearchResult,
+    TaskCreate,
+    TaskDetail,
+    TaskResponse,
+    ToolRouterDecision,
+)
 from app.security.auth import AuthManager
-from app.security.rbac import require_permission, Permission, require_role
+from app.security.rbac import Permission, require_permission, require_role
 
 router = APIRouter()
 executor: AgentExecutorV2 | None = None

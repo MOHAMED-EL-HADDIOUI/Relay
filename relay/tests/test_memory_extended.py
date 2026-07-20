@@ -1,6 +1,4 @@
-import pytest
-from app.memory.lifecycle import MemoryLifecycle
-from app.memory.shared_memory import SharedMemory, MemoryLevel
+from app.memory.shared_memory import MemoryLevel, SharedMemory
 
 
 def test_shared_memory_store_all_levels():

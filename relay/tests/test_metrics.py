@@ -1,13 +1,10 @@
-import time
 from app.api.metrics import (
     MetricsCollector,
+    agent_tasks_total,
     get_metrics_collector,
     http_requests_total,
-    http_request_duration_seconds,
     llm_calls_total,
     llm_tokens_total,
-    agent_tasks_total,
-    workflows_total,
     rate_limit_rejections_total,
 )
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
-import asyncio
+
 import argparse
+import asyncio
 import sys
 from pathlib import Path
 
@@ -10,10 +11,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 def build_context() -> dict:
     from app.agent.planner import PlannerAgent
     from app.agent.router import ToolRouter
-    from app.safety.permissions import PermissionChecker
-    from app.safety.approval import ApprovalManager
-    from app.memory.shared_memory import SharedMemory
     from app.memory.lifecycle import MemoryLifecycle
+    from app.memory.shared_memory import SharedMemory
+    from app.safety.approval import ApprovalManager
+    from app.safety.permissions import PermissionChecker
     from app.tracing.logger import TraceStore
 
     trace_store = TraceStore()
@@ -29,9 +30,9 @@ def build_context() -> dict:
 
 
 async def run_stress(args) -> None:
-    from app.stress.runner import StressRunner
-    from app.stress.reports import StressReportGenerator
     from app.stress.models import StressConfig
+    from app.stress.reports import StressReportGenerator
+    from app.stress.runner import StressRunner
 
     context = build_context()
     config = StressConfig(

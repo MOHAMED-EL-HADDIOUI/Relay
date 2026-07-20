@@ -1,6 +1,5 @@
-import pytest
-from app.evals.dataset import EvalDataset, EvalCase
-from app.evals.scoring import EvalScorer, EvalResult
+from app.evals.dataset import EvalCase, EvalDataset
+from app.evals.scoring import EvalResult, EvalScorer
 
 
 def test_eval_case_fields():

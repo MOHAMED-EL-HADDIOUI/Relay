@@ -1,9 +1,7 @@
-import pytest
-from app.safety.permissions import PermissionChecker
+from app.models.schemas import RiskLevel, ToolType
 from app.safety.approval import ApprovalManager
 from app.safety.approval_policies import ApprovalPolicy
-from app.tracing.logger import TraceStore
-from app.models.schemas import ToolType, RiskLevel
+from app.safety.permissions import PermissionChecker
 
 
 def test_permission_search_read():

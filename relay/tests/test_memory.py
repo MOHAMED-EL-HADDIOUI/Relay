@@ -1,4 +1,5 @@
 import pytest
+
 from app.memory.redis_memory import RedisMemory
 from app.memory.vector_memory import VectorMemory
 

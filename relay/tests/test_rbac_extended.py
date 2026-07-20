@@ -1,7 +1,8 @@
 import pytest
 from fastapi import HTTPException
-from app.security.rbac import RBACMiddleware, Permission, ROLE_PERMISSIONS
+
 from app.security.auth import AuthManager
+from app.security.rbac import ROLE_PERMISSIONS, Permission, RBACMiddleware
 
 
 @pytest.fixture
@@ -48,7 +49,7 @@ def test_require_permission_ok(rbac):
 
 
 def test_role_permissions_all_exist():
-    for role, perms in ROLE_PERMISSIONS.items():
+    for _role, perms in ROLE_PERMISSIONS.items():
         for p in perms:
             assert isinstance(p, Permission)
 

@@ -1,10 +1,13 @@
 from __future__ import annotations
+
 import time
-import structlog
 from typing import Any
-from app.evals.dataset import EvalCase, EvalDataset
-from app.evals.scoring import EvalScorer, EvalResult
+
+import structlog
+
 from app.agent.executor import AgentExecutor
+from app.evals.dataset import EvalCase, EvalDataset
+from app.evals.scoring import EvalResult, EvalScorer
 
 logger = structlog.get_logger("relay.evals")
 

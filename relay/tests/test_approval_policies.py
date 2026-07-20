@@ -1,4 +1,3 @@
-import pytest
 from app.safety.approval_policies import ApprovalPolicy
 
 

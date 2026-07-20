@@ -1,6 +1,7 @@
+
 import pytest
-import asyncio
-from app.tracing.spans import task_span, planner_span, critic_span, router_span, tool_span, memory_span, approval_span
+
+from app.tracing.spans import approval_span, critic_span, memory_span, planner_span, router_span, task_span, tool_span
 
 
 @pytest.mark.asyncio

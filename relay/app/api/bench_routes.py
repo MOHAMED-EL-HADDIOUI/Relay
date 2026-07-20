@@ -1,7 +1,9 @@
 from __future__ import annotations
+
+from typing import Any
+
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from typing import Any
 
 router = APIRouter(prefix="/api/v3/bench", tags=["bench"])
 

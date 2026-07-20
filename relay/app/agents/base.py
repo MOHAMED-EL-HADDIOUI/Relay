@@ -1,20 +1,21 @@
 from __future__ import annotations
+
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Optional
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
+from typing import Any
 
 
-class AgentStatus(str, Enum):
+class AgentStatus(StrEnum):
     IDLE = "idle"
     BUSY = "busy"
     OFFLINE = "offline"
     ERROR = "error"
 
 
-class AgentType(str, Enum):
+class AgentType(StrEnum):
     SUPERVISOR = "supervisor"
     RESEARCH = "research"
     CODING = "coding"
@@ -51,13 +52,13 @@ class AgentConfig:
 @dataclass
 class AgentState:
     status: AgentStatus = AgentStatus.IDLE
-    current_task_id: Optional[str] = None
+    current_task_id: str | None = None
     tasks_completed: int = 0
     tasks_failed: int = 0
     total_tokens_used: int = 0
     total_cost_usd: float = 0.0
-    last_active_at: Optional[datetime] = None
-    error_message: Optional[str] = None
+    last_active_at: datetime | None = None
+    error_message: str | None = None
 
 
 class BaseAgent(ABC):

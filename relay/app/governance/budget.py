@@ -1,8 +1,10 @@
 from __future__ import annotations
-import structlog
+
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
-from dataclasses import dataclass, field
+
+import structlog
 
 logger = structlog.get_logger("relay.governance.budget")
 

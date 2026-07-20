@@ -1,14 +1,16 @@
 from __future__ import annotations
+
 import time
-import structlog
-from typing import Any
-from enum import Enum
 from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any
+
+import structlog
 
 logger = structlog.get_logger("relay.reliability.circuit_breaker")
 
 
-class CircuitState(str, Enum):
+class CircuitState(StrEnum):
     CLOSED = "closed"
     OPEN = "open"
     HALF_OPEN = "half_open"

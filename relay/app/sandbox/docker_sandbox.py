@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 import asyncio
-import uuid
 import os
+import uuid
 from typing import Any
+
 import structlog
 
 logger = structlog.get_logger("relay.sandbox")
@@ -34,7 +36,7 @@ class DockerSandbox:
             "--memory", self._memory_limit,
             "--network", "none" if not self._network_enabled else "bridge",
             "--read-only",
-            "--tmpfs", "/tmp:size=64m",
+            "--tmpfs", "/tmp:size=64m",  # nosec B108 - container-internal /tmp, not host
             "-v", f"{self._get_code_dir(code)}:/code/script.py:ro",
             "python:3.12-slim",
             "python", "/code/script.py",
@@ -51,7 +53,7 @@ class DockerSandbox:
                 stdout, stderr = await asyncio.wait_for(
                     proc.communicate(), timeout=self._timeout
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 proc.kill()
                 await self._cleanup_container(container_name)
                 return {
@@ -74,8 +76,8 @@ class DockerSandbox:
             await self._cleanup_container(container_name)
 
     def _get_code_dir(self, code: str) -> str:
-        tmp_dir = f"/tmp/relay-sandbox-{uuid.uuid4().hex[:8]}"
-        os.makedirs(tmp_dir, exist_ok=True)
+        import tempfile
+        tmp_dir = tempfile.mkdtemp(prefix="relay-sandbox-")  # nosec B108
         script_path = os.path.join(tmp_dir, "script.py")
         with open(script_path, "w") as f:
             f.write(code)
@@ -108,7 +110,7 @@ class DockerSandbox:
                 stdout, stderr = await asyncio.wait_for(
                     proc.communicate(), timeout=self._timeout
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 proc.kill()
                 return {"status": "error", "error": f"Timed out after {self._timeout}s"}
 

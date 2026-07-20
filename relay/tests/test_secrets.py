@@ -1,4 +1,5 @@
 import pytest
+
 from app.secrets.manager import SecretsManager
 
 

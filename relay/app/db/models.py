@@ -1,20 +1,32 @@
 from __future__ import annotations
+
+import enum
 import uuid
 from datetime import datetime
+
 from sqlalchemy import (
-    Column, String, Text, Integer, Float, Boolean, DateTime, ForeignKey,
-    Index, Enum as SAEnum,
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB, ARRAY
+from sqlalchemy import (
+    Enum as SAEnum,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, relationship
-import enum
 
 
 class Base(DeclarativeBase):
     pass
 
 
-class TaskStatus(str, enum.Enum):
+class TaskStatus(enum.StrEnum):
     IDLE = "IDLE"
     PLANNING = "PLANNING"
     EXECUTING = "EXECUTING"
@@ -25,21 +37,21 @@ class TaskStatus(str, enum.Enum):
     CANCELLED = "CANCELLED"
 
 
-class RiskLevel(str, enum.Enum):
+class RiskLevel(enum.StrEnum):
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
     CRITICAL = "CRITICAL"
 
 
-class UserRole(str, enum.Enum):
+class UserRole(enum.StrEnum):
     ADMIN = "ADMIN"
     DEVELOPER = "DEVELOPER"
     VIEWER = "VIEWER"
     AGENT = "AGENT"
 
 
-class MemoryCategory(str, enum.Enum):
+class MemoryCategory(enum.StrEnum):
     EPISODIC = "episodic"
     SEMANTIC = "semantic"
     PROCEDURAL = "procedural"

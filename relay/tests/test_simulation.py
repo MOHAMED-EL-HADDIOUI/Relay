@@ -1,8 +1,9 @@
-import pytest
-from app.simulation.scenarios import Scenario, ExpectedBehavior, ScenarioOutcome, DEFAULT_SCENARIOS
-from app.simulation.runner import SimulationRunner
-from app.agents.supervisor import SupervisorAgent
+import asyncio
+
 from app.agents.specialists import create_default_agents
+from app.agents.supervisor import SupervisorAgent
+from app.simulation.runner import SimulationRunner
+from app.simulation.scenarios import DEFAULT_SCENARIOS, ExpectedBehavior, ScenarioOutcome
 
 
 def test_default_scenarios_exist():
@@ -50,8 +51,7 @@ def test_simulation_run_scenario():
         supervisor.register_agent(agent)
     runner = SimulationRunner(supervisor)
     scenario = DEFAULT_SCENARIOS[0]
-    import asyncio
-    result = asyncio.get_event_loop().run_until_complete(runner.run_scenario(scenario))
+    result = asyncio.run(runner.run_scenario(scenario))
     assert result.scenario_id == scenario.id
     assert result.outcome in (ScenarioOutcome.SUCCESS, ScenarioOutcome.PARTIAL, ScenarioOutcome.FAILURE)
     assert result.total_duration_ms >= 0
@@ -63,8 +63,7 @@ def test_simulation_run_all():
     for agent in agents.values():
         supervisor.register_agent(agent)
     runner = SimulationRunner(supervisor)
-    import asyncio
-    results = asyncio.get_event_loop().run_until_complete(runner.run_all())
+    results = asyncio.run(runner.run_all())
     assert len(results) == 3
     for r in results:
         assert r.scenario_id is not None

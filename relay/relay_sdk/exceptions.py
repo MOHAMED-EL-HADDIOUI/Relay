@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+import contextlib
 
 import httpx
 
@@ -61,10 +61,8 @@ def map_status_to_exception(response: httpx.Response) -> None:
         retry_after = None
         header = response.headers.get("retry-after")
         if header:
-            try:
+            with contextlib.suppress(ValueError):
                 retry_after = float(header)
-            except ValueError:
-                pass
         raise RateLimitError(str(message), retry_after=retry_after, status_code=status, response_body=response.text)
     else:
         raise APIError(str(message), status_code=status, response_body=response.text)

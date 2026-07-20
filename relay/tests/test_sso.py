@@ -1,10 +1,10 @@
 from app.security.sso import (
-    SSOManager,
-    OIDCManager,
-    SAMLManager,
     OIDCConfig,
+    OIDCManager,
     OIDCProvider,
     SAMLConfig,
+    SAMLManager,
+    SSOManager,
     SSOProvider,
     SSOSession,
 )

@@ -1,12 +1,14 @@
 from __future__ import annotations
+
 import uuid
 from datetime import datetime
-from enum import Enum
-from typing import Any, Optional
+from enum import StrEnum
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
-class AgentState(str, Enum):
+class AgentState(StrEnum):
     IDLE = "IDLE"
     PLANNING = "PLANNING"
     EXECUTING = "EXECUTING"
@@ -18,14 +20,14 @@ class AgentState(str, Enum):
     CANCELLED = "CANCELLED"
 
 
-class RiskLevel(str, Enum):
+class RiskLevel(StrEnum):
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
     CRITICAL = "CRITICAL"
 
 
-class ToolType(str, Enum):
+class ToolType(StrEnum):
     SEARCH = "search"
     DATABASE = "database"
     PYTHON_EXEC = "python_exec"
@@ -71,11 +73,11 @@ class TaskDetail(BaseModel):
     task_id: str
     task: str
     status: AgentState
-    plan: Optional[Plan] = None
+    plan: Plan | None = None
     current_step: int = 0
     completed_steps: list[int] = []
-    result: Optional[str] = None
-    error: Optional[str] = None
+    result: str | None = None
+    error: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -84,10 +86,10 @@ class ToolCall(BaseModel):
     call_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     tool: ToolType
     input: dict[str, Any]
-    output: Optional[dict[str, Any]] = None
-    duration_ms: Optional[float] = None
+    output: dict[str, Any] | None = None
+    duration_ms: float | None = None
     success: bool = False
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class TraceEvent(BaseModel):
@@ -95,10 +97,10 @@ class TraceEvent(BaseModel):
     task_id: str
     step: int
     event: str
-    tool: Optional[ToolType] = None
-    input: Optional[dict[str, Any]] = None
-    output: Optional[dict[str, Any]] = None
-    duration_ms: Optional[float] = None
+    tool: ToolType | None = None
+    input: dict[str, Any] | None = None
+    output: dict[str, Any] | None = None
+    duration_ms: float | None = None
     success: bool = True
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     metadata: dict[str, Any] = {}
@@ -124,13 +126,13 @@ class ApprovalRequest(BaseModel):
 
 class ApprovalDecision(BaseModel):
     decision: str = Field(..., pattern=r"^(approve|reject)$")
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class MemoryEntry(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     content: str
-    embedding: Optional[list[float]] = None
+    embedding: list[float] | None = None
     category: str = "episodic"
     metadata: dict[str, Any] = {}
     created_at: datetime = Field(default_factory=datetime.utcnow)

@@ -1,6 +1,8 @@
 from __future__ import annotations
+
 from typing import Any
-from app.models.schemas import ToolType, RiskLevel, ToolPermission
+
+from app.models.schemas import RiskLevel, ToolPermission, ToolType
 
 # Default tool permissions
 DEFAULT_PERMISSIONS: dict[ToolType, ToolPermission] = {

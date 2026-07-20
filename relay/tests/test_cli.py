@@ -1,5 +1,6 @@
 import pytest
-from app.cli.main import main, create_parser, _parse_key_value_pairs
+
+from app.cli.main import _parse_key_value_pairs, create_parser
 
 
 class TestCLIParser:
@@ -107,16 +108,18 @@ class TestParseKeyValuePairs:
 
 class TestCLICommands:
     def test_status_command(self, capsys):
-        from app.cli.main import cmd_status
         import argparse
+
+        from app.cli.main import cmd_status
         args = argparse.Namespace(api_url="http://localhost:99999")
         cmd_status(args)
         captured = capsys.readouterr()
         assert "Relay Platform Status" in captured.out
 
     def test_agents_list_command(self, capsys):
-        from app.cli.main import cmd_agents_list
         import argparse
+
+        from app.cli.main import cmd_agents_list
         args = argparse.Namespace(api_url="http://localhost:99999", format="table")
         cmd_agents_list(args)
         captured = capsys.readouterr()
@@ -124,16 +127,18 @@ class TestCLICommands:
         assert "Agent Fleet" in captured.out or "Cannot connect" in captured.err or len(captured.out) >= 0
 
     def test_agents_status_command(self, capsys):
-        from app.cli.main import cmd_agents_status
         import argparse
+
+        from app.cli.main import cmd_agents_status
         args = argparse.Namespace(api_url="http://localhost:99999")
         cmd_agents_status(args)
         captured = capsys.readouterr()
         assert "Agent Fleet Status" in captured.out or "Cannot connect" in captured.err or len(captured.out) >= 0
 
     def test_agents_create_command(self, capsys):
-        from app.cli.main import cmd_agents_create
         import argparse
+
+        from app.cli.main import cmd_agents_create
         args = argparse.Namespace(name="test-agent", type="research", capabilities=None, api_url="http://localhost:99999")
         cmd_agents_create(args)
         captured = capsys.readouterr()
@@ -141,48 +146,54 @@ class TestCLICommands:
         assert "test-agent" in captured.out or "Cannot connect" in captured.err or len(captured.out) >= 0
 
     def test_agents_delete_command(self, capsys):
-        from app.cli.main import cmd_agents_delete
         import argparse
+
+        from app.cli.main import cmd_agents_delete
         args = argparse.Namespace(name="test-agent", api_url="http://localhost:99999")
         cmd_agents_delete(args)
         captured = capsys.readouterr()
         assert "deleted" in captured.out or "Cannot connect" in captured.err or len(captured.out) >= 0
 
     def test_workflows_list_command(self, capsys):
-        from app.cli.main import cmd_workflows_list
         import argparse
+
+        from app.cli.main import cmd_workflows_list
         args = argparse.Namespace(api_url="http://localhost:99999", format="table")
         cmd_workflows_list(args)
         captured = capsys.readouterr()
         assert "Workflows" in captured.out or "Cannot connect" in captured.err or len(captured.out) >= 0
 
     def test_secrets_list_command(self, capsys):
-        from app.cli.main import cmd_secrets_list
         import argparse
+
+        from app.cli.main import cmd_secrets_list
         args = argparse.Namespace()
         cmd_secrets_list(args)
         captured = capsys.readouterr()
         assert "Secrets" in captured.out
 
     def test_secrets_set_command(self, capsys):
-        from app.cli.main import cmd_secrets_set
         import argparse
+
+        from app.cli.main import cmd_secrets_set
         args = argparse.Namespace(key="key1", value="value1")
         cmd_secrets_set(args)
         captured = capsys.readouterr()
         assert "set" in captured.out
 
     def test_plugins_list_command(self, capsys):
-        from app.cli.main import cmd_plugins_list
         import argparse
+
+        from app.cli.main import cmd_plugins_list
         args = argparse.Namespace(api_url="http://localhost:99999", format="table")
         cmd_plugins_list(args)
         captured = capsys.readouterr()
         assert "Plugins" in captured.out or "Cannot connect" in captured.err or len(captured.out) >= 0
 
     def test_policies_list_command(self, capsys):
-        from app.cli.main import cmd_policies_list
         import argparse
+
+        from app.cli.main import cmd_policies_list
         args = argparse.Namespace()
         cmd_policies_list(args)
         captured = capsys.readouterr()

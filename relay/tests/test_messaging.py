@@ -1,6 +1,11 @@
 import pytest
+
 from app.messaging.protocol import (
-    MessageBus, AgentMessage, AgentInbox, MessageType, MessagePriority,
+    AgentInbox,
+    AgentMessage,
+    MessageBus,
+    MessagePriority,
+    MessageType,
 )
 
 
@@ -57,7 +62,7 @@ def test_inbox_peek_empty():
 def test_inbox_history():
     inbox = AgentInbox("test")
     import asyncio
-    for i in range(3):
+    for _i in range(3):
         msg = AgentMessage(sender="s", receiver="test", message_type=MessageType.STATUS_UPDATE)
         asyncio.get_event_loop().run_until_complete(inbox.put(msg))
     history = inbox.history(limit=2)

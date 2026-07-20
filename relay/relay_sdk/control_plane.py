@@ -16,7 +16,6 @@ from relay_sdk.models import (
     UsageRecord,
     User,
 )
-from relay_sdk.utils import paginate_all
 
 
 class ControlPlaneClient:

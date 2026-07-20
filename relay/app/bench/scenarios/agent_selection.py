@@ -1,6 +1,8 @@
 from __future__ import annotations
-from app.bench.scenarios.base import BenchmarkScenario, ScenarioCategory, ScenarioExpectation
+
 from typing import Any
+
+from app.bench.scenarios.base import BenchmarkScenario, ScenarioCategory, ScenarioExpectation
 
 
 class AgentRegistration(BenchmarkScenario):
@@ -18,7 +20,7 @@ class AgentRegistration(BenchmarkScenario):
     async def teardown(self) -> None: pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
-        from app.agents.base import BaseAgent, AgentConfig, AgentType
+        from app.agents.base import AgentConfig, AgentType, BaseAgent
         registry = context["agent_registry"]
 
         class DummyAgent(BaseAgent):

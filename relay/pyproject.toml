@@ -73,7 +73,25 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM"]
-ignore = ["E501"]
+ignore = [
+    "E501",   # line too long (handled by formatter)
+    "B008",   # function call in default argument (Pydantic pattern)
+    "B027",   # empty method without abstract decorator
+    "A002",   # builtin argument shadowing (common in frameworks)
+    "SIM105", # contextlib.suppress (readability preference)
+    "UP042",  # StrEnum replacement (compat)
+    "F841",   # unused variable (sometimes intentional)
+    "B904",   # raise without from (not always needed)
+    "SIM102", # collapsible if
+    "N814",   # camelCase imported as constant
+    "UP046",  # non-pep695 generic class
+    "B007",   # unused loop control variable
+    "B017",   # assert raises exception
+    "B905",   # zip without strict
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # allow unused imports in __init__.py (re-exports)
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]

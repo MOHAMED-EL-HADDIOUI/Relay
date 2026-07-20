@@ -1,8 +1,10 @@
 from __future__ import annotations
-from typing import Any, Callable, Awaitable
+
+from collections.abc import Awaitable, Callable
+from typing import Any
+
 from app.models.schemas import AgentState
 from app.tracing.logger import TraceStore, log_state_change
-
 
 # Valid transitions: from_state -> set of allowed to_states
 VALID_TRANSITIONS: dict[AgentState, set[AgentState]] = {

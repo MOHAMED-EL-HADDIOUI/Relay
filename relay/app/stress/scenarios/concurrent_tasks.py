@@ -1,9 +1,11 @@
 from __future__ import annotations
+
 import asyncio
-import time
 import random
+import time
 from typing import Any
-from app.stress.models import StressResult, StressStatus, ScenarioType
+
+from app.stress.models import ScenarioType, StressResult, StressStatus
 
 
 class StressScenario:
@@ -36,7 +38,7 @@ class ConcurrentTaskScenario(StressScenario):
                 task_type = random.choice(["planning", "routing", "safety"])
                 if task_type == "planning":
                     planner = context["planner"]
-                    plan = await asyncio.wait_for(
+                    await asyncio.wait_for(
                         planner.plan(f"Task {task_id}: query database and analyze results"),
                         timeout=30,
                     )
@@ -53,7 +55,7 @@ class ConcurrentTaskScenario(StressScenario):
                 latency = (time.time() - start) * 1000
                 metrics.record_latency(latency)
                 metrics.record_success()
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 metrics.record_timeout()
             except Exception:
                 metrics.record_failure()

@@ -1,7 +1,9 @@
 from __future__ import annotations
+
 import asyncio
-import tempfile
 import os
+import tempfile
+
 from app.models.schemas import ToolType
 
 
@@ -32,7 +34,7 @@ class PythonExecTool:
                 stdout, stderr = await asyncio.wait_for(
                     proc.communicate(), timeout=self._timeout
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 proc.kill()
                 return {
                     "status": "error",

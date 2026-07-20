@@ -1,10 +1,15 @@
-import pytest
-import asyncio
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+
 from app.agents.specialists import (
-    ResearchAgent, CodingAgent, DataAgent, DevOpsAgent, SecurityAgent, create_default_agents,
+    CodingAgent,
+    DataAgent,
+    DevOpsAgent,
+    ResearchAgent,
+    SecurityAgent,
+    create_default_agents,
 )
-from app.agents.base import AgentType, AgentStatus
 
 
 @pytest.mark.asyncio

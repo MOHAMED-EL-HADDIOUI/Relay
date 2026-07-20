@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 import hashlib
 import time
-from typing import Any
 from dataclasses import dataclass, field
+from typing import Any
+
 import structlog
 
 logger = structlog.get_logger("relay.reliability.idempotency")

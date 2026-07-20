@@ -1,6 +1,7 @@
 from __future__ import annotations
-import asyncio
+
 import argparse
+import asyncio
 import sys
 from pathlib import Path
 
@@ -11,15 +12,15 @@ def build_context() -> dict:
     """Build the dependency context for benchmarks."""
     from app.agent.planner import PlannerAgent
     from app.agent.router import ToolRouter
-    from app.safety.permissions import PermissionChecker
-    from app.safety.approval import ApprovalManager
-    from app.memory.shared_memory import SharedMemory
-    from app.memory.lifecycle import MemoryLifecycle
-    from app.tracing.logger import TraceStore
-    from app.agents.registry import AgentRegistry
     from app.agents.capability_matcher import CapabilityMatcher
-    from app.governance.policies import PolicyEngine
+    from app.agents.registry import AgentRegistry
     from app.governance.budget import BudgetManager
+    from app.governance.policies import PolicyEngine
+    from app.memory.lifecycle import MemoryLifecycle
+    from app.memory.shared_memory import SharedMemory
+    from app.safety.approval import ApprovalManager
+    from app.safety.permissions import PermissionChecker
+    from app.tracing.logger import TraceStore
 
     trace_store = TraceStore()
     return {
@@ -38,9 +39,9 @@ def build_context() -> dict:
 
 
 async def run_benchmarks(args) -> None:
-    from app.bench.runner import BenchmarkRunner
-    from app.bench.reports.generator import ReportGenerator
     from app.bench.models import BenchmarkRun
+    from app.bench.reports.generator import ReportGenerator
+    from app.bench.runner import BenchmarkRunner
 
     context = build_context()
     runner = BenchmarkRunner(context)

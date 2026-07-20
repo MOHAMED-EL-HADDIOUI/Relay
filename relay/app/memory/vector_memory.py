@@ -1,11 +1,15 @@
 from __future__ import annotations
-import uuid
+
 import hashlib
+import json
+import uuid
 from datetime import datetime
 from typing import Any
+
 import asyncpg
 import numpy as np
 from pgvector.asyncpg import register_vector
+
 from app.config import get_settings
 from app.models.schemas import MemoryEntry, SearchResult
 
@@ -52,7 +56,7 @@ class VectorMemory:
                 )
             """)
             await conn.execute("""
-                CREATE INDEX IF NOT EXISTS idx_memories_embedding 
+                CREATE INDEX IF NOT EXISTS idx_memories_embedding
                 ON memories USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100)
             """)
             await conn.execute("""
@@ -97,8 +101,8 @@ class VectorMemory:
 
         async with self._pool.acquire() as conn:
             await conn.execute(
-                """INSERT INTO memories 
-                   (id, category, content, content_hash, embedding, metadata, 
+                """INSERT INTO memories
+                   (id, category, content, content_hash, embedding, metadata,
                     importance_score, expires_at, source_task_id, created_at)
                    VALUES ($1, $2, $3, $4, $5::vector, $6, $7, $8, $9, NOW())""",
                 entry_id, category, content, content_hash,
@@ -212,5 +216,3 @@ class VectorMemory:
             return None
         return MemoryEntry(id=row["id"], content=row["content"], metadata=row["metadata"])
 
-
-import json

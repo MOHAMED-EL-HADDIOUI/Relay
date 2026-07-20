@@ -1,11 +1,10 @@
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+
 from app.agent.planner import PlannerAgent
-from app.agent.executor_v2 import AgentExecutorV2
 from app.memory.lifecycle import MemoryLifecycle
-from app.memory.vector_memory import VectorMemory
-from app.models.schemas import Plan, PlanStep, ToolType, RiskLevel
+from app.models.schemas import Plan, PlanStep, RiskLevel, ToolType
 
 
 @pytest.mark.asyncio

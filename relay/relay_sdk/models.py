@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from datetime import datetime
-from enum import Enum
-from typing import Any, Generic, TypeVar
+from enum import StrEnum
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -13,27 +13,27 @@ T = TypeVar("T")
 
 # ── Enums ──────────────────────────────────────────────────────────────────
 
-class AgentStatus(str, Enum):
+class AgentStatus(StrEnum):
     ONLINE = "online"
     OFFLINE = "offline"
     BUSY = "busy"
     ERROR = "error"
 
 
-class WorkflowStatus(str, Enum):
+class WorkflowStatus(StrEnum):
     DRAFT = "draft"
     ACTIVE = "active"
     ARCHIVED = "archived"
     RUNNING = "running"
 
 
-class PluginStatus(str, Enum):
+class PluginStatus(StrEnum):
     ENABLED = "enabled"
     DISABLED = "disabled"
     INSTALLED = "installed"
 
 
-class RunStatus(str, Enum):
+class RunStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -43,7 +43,7 @@ class RunStatus(str, Enum):
 
 # ── Pagination ─────────────────────────────────────────────────────────────
 
-class PaginatedResponse(BaseModel, Generic[T]):
+class PaginatedResponse[T](BaseModel):
     items: list[T] = Field(default_factory=list)
     total: int = 0
     page: int = 1

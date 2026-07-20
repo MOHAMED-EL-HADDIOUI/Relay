@@ -1,5 +1,7 @@
 from __future__ import annotations
+
 from opentelemetry import metrics
+
 from app.config import get_settings
 
 settings = get_settings()

@@ -1,13 +1,17 @@
-import pytest
-import asyncio
 from unittest.mock import AsyncMock, MagicMock
-from app.agent.router import ToolRouter, ROUTING_RULES, LLM_ROUTER_PROMPT
-from app.agent.planner import (
-    PlannerAgent, TOOL_MAP, RISK_MAP, PLANNER_SYSTEM_PROMPT,
-    CRITIC_SYSTEM_PROMPT, REPLANNER_SYSTEM_PROMPT,
-)
-from app.models.schemas import ToolType, RiskLevel
 
+import pytest
+
+from app.agent.planner import (
+    CRITIC_SYSTEM_PROMPT,
+    PLANNER_SYSTEM_PROMPT,
+    REPLANNER_SYSTEM_PROMPT,
+    RISK_MAP,
+    TOOL_MAP,
+    PlannerAgent,
+)
+from app.agent.router import ROUTING_RULES, ToolRouter
+from app.models.schemas import RiskLevel, ToolType
 
 # === Router Tests ===
 
@@ -258,7 +262,7 @@ async def test_plan_critique_rejects():
 @pytest.mark.asyncio
 async def test_plan_critique_fallback():
     p = PlannerAgent()
-    from app.models.schemas import Plan, PlanStep
+    from app.models.schemas import Plan
     plan = Plan(goal="test", steps=[])
     mock_llm = MagicMock()
     mock_llm.generate = AsyncMock(side_effect=RuntimeError("LLM failed"))

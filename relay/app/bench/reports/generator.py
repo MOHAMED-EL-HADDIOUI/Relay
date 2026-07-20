@@ -1,8 +1,10 @@
 from __future__ import annotations
-import json
+
 import csv
 import io
+import json
 from typing import Any
+
 from app.bench.models import BenchmarkResult, BenchmarkRun
 
 

@@ -1,17 +1,20 @@
 from __future__ import annotations
-import uuid
+
 import asyncio
-import structlog
-from dataclasses import dataclass, field
-from typing import Any, Callable, Awaitable, Optional
-from datetime import datetime
-from enum import Enum
+import uuid
 from collections import defaultdict
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import StrEnum
+from typing import Any
+
+import structlog
 
 logger = structlog.get_logger("relay.messaging")
 
 
-class MessageType(str, Enum):
+class MessageType(StrEnum):
     TASK_ASSIGN = "TASK_ASSIGN"
     TASK_RESULT = "TASK_RESULT"
     TASK_FAILED = "TASK_FAILED"
@@ -30,7 +33,7 @@ class MessageType(str, Enum):
     HEARTBEAT = "HEARTBEAT"
 
 
-class MessagePriority(str, Enum):
+class MessagePriority(StrEnum):
     LOW = "low"
     NORMAL = "normal"
     HIGH = "high"
@@ -45,8 +48,8 @@ class AgentMessage:
     message_type: MessageType = MessageType.STATUS_UPDATE
     payload: dict[str, Any] = field(default_factory=dict)
     priority: MessagePriority = MessagePriority.NORMAL
-    reply_to: Optional[str] = None
-    correlation_id: Optional[str] = None
+    reply_to: str | None = None
+    correlation_id: str | None = None
     timestamp: datetime = field(default_factory=datetime.utcnow)
     ttl_seconds: int = 300
     delivered: bool = False
@@ -72,7 +75,7 @@ class AgentInbox:
             if timeout:
                 return await asyncio.wait_for(self._messages.get(), timeout=timeout)
             return self._messages.get_nowait()
-        except (asyncio.TimeoutError, asyncio.QueueEmpty):
+        except (TimeoutError, asyncio.QueueEmpty):
             return None
 
     def peek(self) -> AgentMessage | None:

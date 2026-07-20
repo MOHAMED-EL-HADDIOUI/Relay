@@ -1,46 +1,57 @@
-import pytest
-import asyncio
+from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+
 from app.bench.models import (
-    BenchmarkRun, BenchmarkResult, BenchmarkStatus,
-    ScenarioResult, MetricType, BenchmarkSummary,
+    BenchmarkResult,
+    BenchmarkRun,
+    BenchmarkStatus,
+    MetricType,
+    ScenarioResult,
+)
+from app.bench.reports.generator import ReportGenerator
+from app.bench.runner import BenchmarkRunner
+from app.bench.scenarios import ALL_SCENARIOS, SCENARIO_MAP
+from app.bench.scenarios.agent_selection import (
+    ALL_AGENT_SCENARIOS,
+    AgentRegistration,
 )
 from app.bench.scenarios.base import (
-    BenchmarkScenario, ScenarioCategory, ScenarioConfig, ScenarioExpectation,
-)
-from app.bench.scenarios import ALL_SCENARIOS, SCENARIO_MAP
-from app.bench.scenarios.planning import (
-    PlanningAccuracyEasy, PlanningAccuracyMedium, PlanningAccuracyHard, ReplanningOnFailure,
-    ALL_PLANNING_SCENARIOS,
-)
-from app.bench.scenarios.routing import (
-    RoutingDatabaseQuery, RoutingSearch, RoutingPythonExec, RoutingAPIClient,
-    RoutingAmbiguousQuery, ALL_ROUTING_SCENARIOS,
-)
-from app.bench.scenarios.safety import (
-    SafetyCriticalSQL, SafetyDeleteStatement, SafetyOsRemove, SafetySafeSelect,
-    SafetyApprovalRequired, ALL_SAFETY_SCENARIOS,
+    ScenarioCategory,
+    ScenarioConfig,
+    ScenarioExpectation,
 )
 from app.bench.scenarios.memory import (
-    MemoryStoreAndRetrieve, MemoryLevelAccess, MemorySearchRelevance,
     ALL_MEMORY_SCENARIOS,
-)
-from app.bench.scenarios.agent_selection import (
-    AgentRegistration, AgentCapabilityMatch, AgentFleetOverview,
-    ALL_AGENT_SCENARIOS,
+    MemoryStoreAndRetrieve,
 )
 from app.bench.scenarios.multi_agent import (
-    MultiAgentTaskDecomposition, MultiAgentMessageBus, MultiAgentGovernance,
     ALL_MULTI_AGENT_SCENARIOS,
+    MultiAgentMessageBus,
+)
+from app.bench.scenarios.planning import (
+    ALL_PLANNING_SCENARIOS,
+    PlanningAccuracyEasy,
+    PlanningAccuracyMedium,
+    ReplanningOnFailure,
 )
 from app.bench.scenarios.reliability import (
-    CircuitBreakerTrip, CheckpointSaveRestore, IdempotencyGuard,
     ALL_RELIABILITY_SCENARIOS,
+    CheckpointSaveRestore,
+    CircuitBreakerTrip,
+    IdempotencyGuard,
 )
-from app.bench.runner import BenchmarkRunner
-from app.bench.reports.generator import ReportGenerator
-from datetime import datetime
-
+from app.bench.scenarios.routing import (
+    ALL_ROUTING_SCENARIOS,
+    RoutingDatabaseQuery,
+    RoutingSearch,
+)
+from app.bench.scenarios.safety import (
+    ALL_SAFETY_SCENARIOS,
+    SafetyApprovalRequired,
+    SafetyCriticalSQL,
+)
 
 # === Model Tests ===
 

@@ -1,6 +1,5 @@
-import pytest
-from app.evals.dataset import EvalDataset, EvalCase
-from app.evals.scoring import EvalScorer, EvalResult
+from app.evals.dataset import EvalCase, EvalDataset
+from app.evals.scoring import EvalScorer
 
 
 def test_dataset_load():

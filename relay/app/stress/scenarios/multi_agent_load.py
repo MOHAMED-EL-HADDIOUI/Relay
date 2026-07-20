@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 import asyncio
 import time
 from typing import Any
-from app.stress.models import StressResult, StressStatus, ScenarioType
+
+from app.stress.models import ScenarioType, StressResult, StressStatus
 from app.stress.scenarios.concurrent_tasks import StressScenario
 
 
@@ -15,8 +17,8 @@ class MultiAgentLoadScenario(StressScenario):
         self.description = f"Run {workflows} multi-agent collaboration workflows"
 
     async def execute(self, context: dict[str, Any]) -> StressResult:
+        from app.messaging.protocol import AgentMessage, MessageBus
         from app.stress.metrics import MetricsCollector
-        from app.messaging.protocol import MessageBus, AgentMessage
 
         metrics = MetricsCollector()
         metrics.start()

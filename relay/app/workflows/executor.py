@@ -1,17 +1,21 @@
 from __future__ import annotations
-import time
+
 import asyncio
+import time
+from collections.abc import Awaitable, Callable
+from typing import Any
+
 import structlog
-from typing import Any, Callable, Awaitable
+
+from app.agents.collaboration import CollaborationEngine
 from app.workflows.schema import (
-    WorkflowDefinition,
     StepDefinition,
-    StepType,
-    WorkflowRun,
     StepResult,
+    StepType,
+    WorkflowDefinition,
+    WorkflowRun,
     WorkflowStatus,
 )
-from app.agents.collaboration import CollaborationEngine
 
 logger = structlog.get_logger("relay.workflows.executor")
 
@@ -85,7 +89,7 @@ class WorkflowExecutor:
         run: WorkflowRun,
         context: dict[str, Any],
     ) -> None:
-        step_map = {s.id: s for s in workflow.steps}
+        {s.id: s for s in workflow.steps}
         completed: set[str] = set()
         max_iterations = len(workflow.steps) * 2
         iteration = 0

@@ -1,7 +1,10 @@
 from __future__ import annotations
+
 import json
 from typing import Any
+
 import redis.asyncio as redis
+
 from app.config import get_settings
 
 settings = get_settings()

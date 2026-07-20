@@ -1,7 +1,10 @@
 from __future__ import annotations
-import yaml
+
 from dataclasses import dataclass, field
 from typing import Any
+
+import yaml
+
 from app.plugins.base import PluginType
 
 

@@ -1,8 +1,10 @@
-import pytest
 import asyncio
+
+import pytest
+
+from app.models.schemas import ApprovalDecision, RiskLevel, ToolType
 from app.safety.approval import ApprovalManager
 from app.tracing.logger import TraceStore
-from app.models.schemas import RiskLevel, ToolType, ApprovalDecision
 
 
 @pytest.fixture

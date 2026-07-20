@@ -1,10 +1,12 @@
 from __future__ import annotations
-from enum import Enum
-from typing import Any, Callable, Awaitable
+
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any
 
 
-class HookPoint(str, Enum):
+class HookPoint(StrEnum):
     BEFORE_TASK = "before_task"
     AFTER_TASK = "after_task"
     BEFORE_PLAN = "before_plan"
@@ -56,7 +58,7 @@ class HookRegistry:
         return hook_id
 
     def unregister(self, hook_id: str) -> bool:
-        for point, hooks in self._hooks.items():
+        for _point, hooks in self._hooks.items():
             for i, h in enumerate(hooks):
                 if h.hook_id == hook_id:
                     hooks.pop(i)
@@ -88,7 +90,7 @@ class HookRegistry:
                 for h in self._hooks.get(hook_point, [])
             ]
         result = []
-        for point, hooks in self._hooks.items():
+        for _point, hooks in self._hooks.items():
             for h in hooks:
                 result.append({"hook_id": h.hook_id, "plugin_id": h.plugin_id, "hook_point": h.hook_point.value, "priority": h.priority, "enabled": h.enabled})
         return result

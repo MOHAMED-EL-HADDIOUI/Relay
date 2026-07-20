@@ -1,11 +1,12 @@
 from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class PluginType(str, Enum):
+class PluginType(StrEnum):
     AGENT = "agent"
     TOOL = "tool"
     MEMORY = "memory"
@@ -14,7 +15,7 @@ class PluginType(str, Enum):
     POLICY = "policy"
 
 
-class PluginState(str, Enum):
+class PluginState(StrEnum):
     DISCOVERED = "discovered"
     VALIDATED = "validated"
     INSTALLED = "installed"

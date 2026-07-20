@@ -1,10 +1,12 @@
 import asyncio
 from logging.config import fileConfig
+
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
+
 from alembic import context
-from app.db.models import Base
 from app.config import get_settings
+from app.db.models import Base
 
 config = context.config
 settings = get_settings()

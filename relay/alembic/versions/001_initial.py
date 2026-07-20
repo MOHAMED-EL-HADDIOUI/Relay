@@ -1,31 +1,33 @@
 """Initial database schema
 
 Revision ID: 001_initial
-Revises: 
+Revises:
 Create Date: 2025-01-15
 """
-from typing import Sequence, Union
-from alembic import op
+from collections.abc import Sequence
+
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import UUID, JSONB, ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+
+from alembic import op
 
 revision: str = "001_initial"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
     # Enums
     taskstatus = sa.Enum("IDLE", "PLANNING", "EXECUTING", "WAITING_HUMAN_APPROVAL", "MEMORY_UPDATE", "COMPLETED", "FAILED", "CANCELLED", name="taskstatus")
     taskstatus.create(op.get_bind(), checkfirst=True)
-    
+
     risklevel = sa.Enum("LOW", "MEDIUM", "HIGH", "CRITICAL", name="risklevel")
     risklevel.create(op.get_bind(), checkfirst=True)
-    
+
     userrole = sa.Enum("ADMIN", "DEVELOPER", "VIEWER", "AGENT", name="userrole")
     userrole.create(op.get_bind(), checkfirst=True)
-    
+
     memorycategory = sa.Enum("episodic", "semantic", "procedural", name="memorycategory")
     memorycategory.create(op.get_bind(), checkfirst=True)
 
@@ -200,7 +202,7 @@ def downgrade() -> None:
     op.drop_table("tasks")
     op.drop_table("api_keys")
     op.drop_table("users")
-    
+
     sa.Enum(name="memorycategory").drop(op.get_bind(), checkfirst=True)
     sa.Enum(name="userrole").drop(op.get_bind(), checkfirst=True)
     sa.Enum(name="risklevel").drop(op.get_bind(), checkfirst=True)

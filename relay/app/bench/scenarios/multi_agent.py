@@ -1,6 +1,8 @@
 from __future__ import annotations
-from app.bench.scenarios.base import BenchmarkScenario, ScenarioCategory, ScenarioExpectation
+
 from typing import Any
+
+from app.bench.scenarios.base import BenchmarkScenario, ScenarioCategory, ScenarioExpectation
 
 
 class MultiAgentTaskDecomposition(BenchmarkScenario):
@@ -40,7 +42,7 @@ class MultiAgentMessageBus(BenchmarkScenario):
     async def teardown(self) -> None: pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
-        from app.messaging.protocol import MessageBus, AgentMessage
+        from app.messaging.protocol import AgentMessage, MessageBus
         bus = MessageBus()
         msg = AgentMessage(sender="bench", receiver="target", payload={"content": "hello"})
         bus.send(msg)

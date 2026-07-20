@@ -1,6 +1,5 @@
-import pytest
-from app.tracing.logger import TraceStore, log_tool_call, log_state_change
 from app.models.schemas import AgentState, ToolType
+from app.tracing.logger import log_state_change, log_tool_call
 
 
 def test_trace_record(trace_store):

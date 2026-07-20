@@ -1,15 +1,17 @@
 from __future__ import annotations
+
 import hashlib
 import secrets
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
-from dataclasses import dataclass
+
+import bcrypt
 import jwt
-from passlib.context import CryptContext
+
 from app.config import get_settings
 
 settings = get_settings()
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 @dataclass
@@ -44,10 +46,18 @@ class AuthManager:
         self._api_keys: dict[str, dict[str, Any]] = {}
 
     def hash_password(self, password: str) -> str:
-        return pwd_context.hash(password)
+        password_bytes = password.encode("utf-8")[:72]
+        salt = bcrypt.gensalt()
+        return bcrypt.hashpw(password_bytes, salt).decode("utf-8")
 
     def verify_password(self, plain: str, hashed: str) -> bool:
-        return pwd_context.verify(plain, hashed)
+        try:
+            return bcrypt.checkpw(
+                plain.encode("utf-8")[:72],
+                hashed.encode("utf-8"),
+            )
+        except Exception:
+            return False
 
     def create_tokens(self, user_id: str, role: str, extra_claims: dict | None = None) -> TokenPair:
         now = datetime.utcnow()
