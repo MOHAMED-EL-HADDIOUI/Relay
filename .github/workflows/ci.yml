@@ -16,7 +16,7 @@ jobs:
           python-version: '3.12'
       - run: pip install ruff mypy
       - run: ruff check relay/
-      - run: mypy relay/app/ --ignore-missing-imports
+      - run: mypy relay/app/
 
   test:
     runs-on: ubuntu-latest

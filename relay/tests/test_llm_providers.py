@@ -199,9 +199,14 @@ async def test_llm_manager_no_providers():
 
 
 def test_llm_manager_get_fallback_chain():
-    mgr = LLMManager()
-    chain = mgr.get_fallback_chain()
-    assert len(chain) >= 1
+    with patch("app.llm.manager.settings") as mock_settings:
+        mock_settings.LLM_PROVIDER = "claude"
+        mock_settings.CLAUDE_API_KEY = "test-key"
+        mock_settings.OPENAI_API_KEY = ""
+        mgr = LLMManager()
+        chain = mgr.get_fallback_chain()
+        assert len(chain) >= 1
+        assert chain[0].name == "claude"
 
 
 def test_llm_manager_get_usage_stats():
