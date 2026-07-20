@@ -1,0 +1,15 @@
+name: custom-evaluator
+version: 1.0.0
+type: evaluator
+author:
+  name: Relay Team
+  company: Relay
+description: Example custom evaluator for RelayBench
+permissions:
+  - api.internal
+requirements:
+  relay:
+    minimum: "3.0"
+tags:
+  - evaluation
+  - benchmark

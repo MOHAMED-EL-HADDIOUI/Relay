@@ -1,0 +1,183 @@
+name: rag_assistant
+version: "1.0"
+description: RAG assistant with document ingestion, embedding, retrieval, and citation-backed generation
+author: Relay Team
+tags:
+  - rag
+  - retrieval-augmented-generation
+  - documents
+  - embeddings
+  - ai-assistant
+inputs:
+  documents:
+    type: array
+    description: List of document paths or URLs to ingest
+    required: true
+  query:
+    type: string
+    description: User query to answer
+    required: true
+  embedding_model:
+    type: string
+    description: Embedding model to use
+    default: text-embedding-3-small
+  generation_model:
+    type: string
+    description: LLM for answer generation
+    default: gpt-4o
+  chunk_size:
+    type: integer
+    description: Document chunk size in tokens
+    default: 512
+  top_k:
+    type: integer
+    description: Number of chunks to retrieve
+    default: 5
+timeout:
+  step: 120
+  workflow: 600
+steps:
+  - id: document_ingestion
+    name: Document Ingestion
+    type: tool
+    tool: document_loader
+    config:
+      sources: "{{inputs.documents}}"
+      extract_metadata: true
+    timeout_seconds: 120
+
+  - id: chunking
+    name: Document Chunking
+    type: tool
+    tool: text_chunker
+    config:
+      chunk_size: "{{inputs.chunk_size}}"
+      overlap: 50
+      strategy: recursive
+    depends_on: [document_ingestion]
+    timeout_seconds: 60
+
+  - id: quality_check
+    name: Chunk Quality Validation
+    type: agent
+    agent: analyst-agent
+    task: "Validate document chunks for completeness, encoding issues, and metadata integrity. Flag any empty or corrupted chunks."
+    depends_on: [chunking]
+    timeout_seconds: 60
+
+  - id: embedding
+    name: Vector Embedding
+    type: tool
+    tool: embedding_service
+    config:
+      model: "{{inputs.embedding_model}}"
+      dimensions: 1536
+      batch_size: 100
+    depends_on: [quality_check]
+    timeout_seconds: 180
+
+  - id: index_storage
+    name: Index Storage
+    type: tool
+    tool: vector_store
+    config:
+      operation: upsert
+      collection: relay_rag_docs
+      index_type: hnsw
+      ef_construction: 200
+    depends_on: [embedding]
+    timeout_seconds: 120
+
+  - id: query_embedding
+    name: Query Embedding
+    type: tool
+    tool: embedding_service
+    config:
+      model: "{{inputs.embedding_model}}"
+      input: "{{inputs.query}}"
+      dimensions: 1536
+    timeout_seconds: 30
+
+  - id: retrieval
+    name: Semantic Retrieval
+    type: tool
+    tool: vector_store
+    config:
+      operation: search
+      collection: relay_rag_docs
+      top_k: "{{inputs.top_k}}"
+      score_threshold: 0.75
+      include_metadata: true
+    depends_on: [index_storage, query_embedding]
+    timeout_seconds: 30
+
+  - id: reranking
+    name: Result Reranking
+    type: agent
+    agent: analyst-agent
+    task: "Rerank retrieved chunks by relevance to the query. Remove any low-quality or off-topic results. Return the top {{inputs.top_k}} most relevant chunks with source attribution."
+    depends_on: [retrieval]
+    timeout_seconds: 30
+
+  - id: context_assembly
+    name: Context Assembly
+    type: transform
+    transform:
+      template: |
+        Context for query: {{inputs.query}}
+        
+        Retrieved {{reranking.ranked_count}} relevant chunks:
+        {% for chunk in reranking.results %}
+        [Chunk {{loop.index}}] Source: {{chunk.source}} | Relevance: {{chunk.score}}
+        {{chunk.text}}
+        {% endfor %}
+    depends_on: [reranking]
+    timeout_seconds: 15
+
+  - id: answer_generation
+    name: Answer Generation
+    type: agent
+    agent: reviewer-agent
+    task: "Generate a comprehensive answer to the query using ONLY the provided context. Cite specific sources using [Source N] notation. If the context does not contain enough information, explicitly state what is missing."
+    config:
+      model: "{{inputs.generation_model}}"
+      temperature: 0.1
+      max_tokens: 2000
+    depends_on: [context_assembly]
+    timeout_seconds: 60
+
+  - id: citation_verification
+    name: Citation Verification
+    type: agent
+    agent: analyst-agent
+    task: "Verify that every citation in the generated answer corresponds to an actual retrieved chunk. Flag any unsupported claims or hallucinated references."
+    depends_on: [answer_generation]
+    timeout_seconds: 30
+
+  - id: response_formatting
+    name: Response Formatting
+    type: transform
+    transform:
+      template: |
+        ## Answer
+        
+        {{answer_generation.response}}
+        
+        ---
+        **Sources:**
+        {% for source in citation_verification.verified_sources %}
+        {{loop.index}}. {{source.title}} — {{source.url}}
+        {% endfor %}
+        
+        **Confidence:** {{citation_verification.confidence_score}}
+        **Chunks Used:** {{reranking.ranked_count}}/{{inputs.top_k}} retrieved
+    depends_on: [citation_verification]
+    timeout_seconds: 15
+
+on_failure:
+  - notify:
+      channel: rag-alerts
+      message: "RAG pipeline failed at {{failed_step}}: {{error}}"
+  - retry:
+      max_attempts: 2
+      backoff_seconds: 5

@@ -1,0 +1,221 @@
+name: ci_cd_assistant
+version: "1.0"
+description: CI/CD assistant for build monitoring, test analysis, deployment coordination, and quality gates
+author: Relay Team
+tags:
+  - ci-cd
+  - build
+  - testing
+  - deployment
+  - quality-gates
+inputs:
+  repository:
+    type: string
+    description: Git repository URL or name
+    required: true
+  branch:
+    type: string
+    description: Branch to build and deploy
+    default: main
+  commit_sha:
+    type: string
+    description: Specific commit SHA to build
+  environment:
+    type: string
+    description: Target deployment environment
+    default: staging
+    enum: [development, staging, production]
+  test_coverage_threshold:
+    type: number
+    description: Minimum test coverage percentage required
+    default: 80.0
+  quality_gates:
+    type: object
+    description: Quality gate thresholds
+    default:
+      max_critical_vulnerabilities: 0
+      max_high_vulnerabilities: 5
+      max_code_smells: 50
+      max_duplicated_lines: 3.0
+      min_reliability_rating: A
+timeout:
+  step: 300
+  workflow: 2400
+steps:
+  - id: build_trigger
+    name: Build Trigger
+    type: tool
+    tool: ci_trigger
+    config:
+      repository: "{{inputs.repository}}"
+      branch: "{{inputs.branch}}"
+      commit: "{{inputs.commit_sha}}"
+      build_type: full
+      parallel_builds: true
+    timeout_seconds: 30
+
+  - id: build_monitoring
+    name: Build Monitoring
+    type: agent
+    agent: ops-agent
+    task: "Monitor the CI build process in real-time. Track build stages, compilation progress, dependency resolution, and artifact generation. Report any failures or warnings immediately."
+    depends_on: [build_trigger]
+    timeout_seconds: 600
+
+  - id: dependency_analysis
+    name: Dependency Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze project dependencies for: outdated packages, known vulnerabilities, license compliance issues, and dependency conflicts. Generate a dependency health report."
+    depends_on: [build_trigger]
+    timeout_seconds: 120
+
+  - id: static_analysis
+    name: Static Code Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Run comprehensive static analysis: code smells, bugs, security hotspots, code complexity, technical debt estimation, and maintainability index. Compare against baseline."
+    depends_on: [build_monitoring]
+    timeout_seconds: 180
+
+  - id: security_scan
+    name: Security Vulnerability Scan
+    type: tool
+    tool: security_scanner
+    config:
+      scan_types: [sast, dast, sca, container]
+      fail_on: critical
+      exclude_patterns: ["test/**", "docs/**"]
+    depends_on: [build_monitoring]
+    timeout_seconds: 300
+
+  - id: test_execution
+    name: Test Suite Execution
+    type: tool
+    tool: test_runner
+    config:
+      suites: [unit, integration, e2e]
+      parallel: true
+      coverage_report: true
+      retry_flaky: 2
+      timeout_per_test: 300
+    depends_on: [build_monitoring]
+    timeout_seconds: 600
+
+  - id: test_analysis
+    name: Test Results Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze test results: pass/fail rates, flaky test identification, coverage gaps, performance regression detection, and test execution time trends. Prioritize failed tests by impact."
+    depends_on: [test_execution]
+    timeout_seconds: 120
+
+  - id: quality_gate_check
+    name: Quality Gate Evaluation
+    type: agent
+    agent: analyst-agent
+    task: "Evaluate all quality gates against thresholds: test coverage ({{inputs.test_coverage_threshold}}%), vulnerability counts, code smells, duplication, and reliability rating. Determine pass/fail status."
+    depends_on: [static_analysis, security_scan, test_analysis]
+    timeout_seconds: 60
+
+  - id: gate_decision
+    name: Quality Gate Decision
+    type: condition
+    condition:
+      field: quality_gate_check.passed
+      operator: equals
+      value: true
+    true_branch: deployment_prep
+    false_branch: failure_report
+    depends_on: [quality_gate_check]
+
+  - id: deployment_prep
+    name: Deployment Preparation
+    type: agent
+    agent: ops-agent
+    task: "Prepare deployment artifacts: version tagging, changelog generation, release notes compilation, and deployment configuration validation for {{inputs.environment}}."
+    depends_on: [gate_decision]
+    timeout_seconds: 120
+
+  - id: environment_validation
+    name: Environment Validation
+    type: tool
+    tool: environment_checker
+    config:
+      target: "{{inputs.environment}}"
+      checks: [connectivity, resources, permissions, dependencies]
+      pre_deploy_backup: true
+    depends_on: [deployment_prep]
+    timeout_seconds: 60
+
+  - id: deployment_execution
+    name: Deployment Execution
+    type: tool
+    tool: deployer
+    config:
+      repository: "{{inputs.repository}}"
+      branch: "{{inputs.branch}}"
+      environment: "{{inputs.environment}}"
+      strategy: blue-green
+      health_check_interval: 10
+      rollback_on_failure: true
+    depends_on: [environment_validation]
+    timeout_seconds: 600
+    approval_required: true
+    approval_timeout: 300
+
+  - id: post_deploy_validation
+    name: Post-Deployment Validation
+    type: agent
+    agent: ops-agent
+    task: "Validate deployment success: smoke tests, API health checks, database migrations, cache warming, and monitoring setup confirmation for {{inputs.environment}}."
+    depends_on: [deployment_execution]
+    timeout_seconds: 180
+
+  - id: failure_report
+    name: Failure Report
+    type: agent
+    agent: analyst-agent
+    task: "Generate detailed failure report: which quality gates failed, specific violations, affected files, remediation suggestions, and estimated fix effort."
+    depends_on: [gate_decision]
+    timeout_seconds: 60
+    conditional:
+      branch: false_branch
+
+  - id: notification
+    name: Status Notification
+    type: tool
+    tool: notification_service
+    config:
+      channels: ["#ci-cd", "#dev-team"]
+      template: build_status
+      include_artifacts: true
+      include_test_report: true
+    depends_on: [post_deploy_validation, failure_report]
+    timeout_seconds: 15
+
+  - id: metrics_logging
+    name: Metrics Logging
+    type: tool
+    tool: metrics_store
+    config:
+      metrics:
+        - build_duration
+        - test_coverage
+        - deployment_success
+        - quality_gate_score
+        - vulnerability_count
+      tags:
+        repository: "{{inputs.repository}}"
+        branch: "{{inputs.branch}}"
+        environment: "{{inputs.environment}}"
+    depends_on: [notification]
+    timeout_seconds: 15
+
+on_failure:
+  - notify:
+      channel: "#ci-cd-alerts"
+      message: "CI/CD pipeline failed at {{failed_step}} for {{inputs.repository}}:{{inputs.branch}}"
+  - auto_rollback:
+      enabled: true
+      environment: "{{inputs.environment}}"

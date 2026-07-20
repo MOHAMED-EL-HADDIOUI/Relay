@@ -1,0 +1,90 @@
+name: content_pipeline
+version: "1.0"
+description: Content generation pipeline with research, writing, and review
+author: Relay Team
+tags:
+  - content
+  - writing
+  - pipeline
+inputs:
+  topic:
+    type: string
+    description: Content topic
+    required: true
+  content_type:
+    type: string
+    description: Type of content (blog, report, article)
+    default: blog
+  audience:
+    type: string
+    description: Target audience
+    default: general
+timeout:
+  step: 240
+  workflow: 1200
+steps:
+  - id: research
+    name: Topic Research
+    type: agent
+    agent_type: research
+    task: "Research the topic: {{topic}} for {{content_type}} content"
+    timeout: 120
+
+  - id: outline
+    name: Content Outline
+    type: agent
+    agent_type: planner
+    task: "Create a detailed outline for the {{content_type}} about {{topic}}"
+    dependencies:
+      - research
+    timeout: 60
+
+  - id: draft
+    name: Content Draft
+    type: agent
+    agent_type: coder
+    task: "Write the first draft based on the outline"
+    dependencies:
+      - outline
+    timeout: 240
+
+  - id: review
+    name: Content Review
+    type: agent
+    agent_type: reviewer
+    task: "Review the draft for accuracy, clarity, and engagement"
+    dependencies:
+      - draft
+    timeout: 120
+
+  - id: fact_check
+    name: Fact Check
+    type: agent
+    agent_type: research
+    task: "Verify all facts and claims in the content"
+    dependencies:
+      - draft
+    timeout: 90
+
+  - id: final_edit
+    name: Final Edit
+    type: agent
+    agent_type: reviewer
+    task: "Apply final edits and polish the content"
+    dependencies:
+      - review
+      - fact_check
+    timeout: 120
+
+  - id: seo_optimize
+    name: SEO Optimization
+    type: agent
+    agent_type: analyst
+    task: "Optimize content for search engines"
+    dependencies:
+      - final_edit
+    timeout: 60
+    approval_required: true
+    approval_timeout: 300
+outputs:
+  final_content: seo_optimize.output

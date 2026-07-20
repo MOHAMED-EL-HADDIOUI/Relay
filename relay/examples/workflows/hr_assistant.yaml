@@ -1,0 +1,266 @@
+name: hr_assistant
+version: "1.0"
+description: HR assistant pipeline: onboarding, employee support, review management, and compliance
+author: Relay Team
+tags:
+  - hr
+  - onboarding
+  - employee-support
+  - compliance
+  - people-operations
+inputs:
+  workflow_type:
+    type: string
+    description: HR workflow type to execute
+    required: true
+    enum: [onboarding, employee_support, review_cycle, compliance_audit, offboarding]
+  employee_data:
+    type: object
+    description: Employee information for the workflow
+    required: true
+    properties:
+      employee_id:
+        type: string
+      name:
+        type: string
+      email:
+        type: string
+      department:
+        type: string
+      role:
+        type: string
+      start_date:
+        type: string
+      manager:
+        type: string
+  company_policies:
+    type: string
+    description: Policy document path or URL
+    default: policies/main_handbook
+  review_period:
+    type: string
+    description: Performance review period (if applicable)
+timeout:
+  step: 120
+  workflow: 900
+steps:
+  - id: intake_validation
+    name: Intake Validation
+    type: agent
+    agent: analyst-agent
+    task: "Validate incoming HR request: verify employee data completeness, check workflow type applicability, and ensure all required fields are present. Flag any data quality issues."
+    timeout_seconds: 30
+
+  - id: policy_lookup
+    name: Policy Lookup
+    type: tool
+    tool: knowledge_base
+    config:
+      collection: company_policies
+      query: "{{inputs.workflow_type}} procedures and requirements"
+      top_k: 5
+    timeout_seconds: 30
+
+  - id: onboarding_workflow
+    name: Onboarding Processing
+    type: agent
+    agent: ops-agent
+    task: "Execute onboarding workflow for {{inputs.employee_data.name}}: generate welcome packet, setup IT requests, schedule orientation sessions, create training plan, and assign buddy/mentor."
+    depends_on: [intake_validation, policy_lookup]
+    timeout_seconds: 180
+    conditional:
+      field: inputs.workflow_type
+      equals: onboarding
+
+  - id: it_provisioning
+    name: IT Provisioning
+    type: tool
+    tool: system_connector
+    config:
+      actions: [create_account, setup_email, assign_equipment, grant_access]
+      department: "{{inputs.employee_data.department}}"
+      role: "{{inputs.employee_data.role}}"
+      manager: "{{inputs.employee_data.manager}}"
+    depends_on: [onboarding_workflow]
+    timeout_seconds: 120
+    conditional:
+      field: inputs.workflow_type
+      equals: onboarding
+
+  - id: training_plan
+    name: Training Plan Generation
+    type: agent
+    agent: analyst-agent
+    task: "Generate role-specific training plan for {{inputs.employee_data.role}} in {{inputs.employee_data.department}}. Include mandatory compliance training, role-specific skills, and recommended development courses."
+    depends_on: [onboarding_workflow]
+    timeout_seconds: 90
+    conditional:
+      field: inputs.workflow_type
+      equals: onboarding
+
+  - id: employee_support
+    name: Employee Support Processing
+    type: agent
+    agent: ops-agent
+    task: "Process employee support request: categorize the request type (benefits, payroll, policy question, grievance, accommodation), assess urgency, and route to appropriate HR specialist."
+    depends_on: [intake_validation, policy_lookup]
+    timeout_seconds: 90
+    conditional:
+      field: inputs.workflow_type
+      equals: employee_support
+
+  - id: knowledge_retrieval
+    name: HR Knowledge Retrieval
+    type: agent
+    agent: analyst-agent
+    task: "Search HR knowledge base for relevant information to address the employee's query. Include policy references, FAQ answers, and relevant procedures."
+    depends_on: [employee_support]
+    timeout_seconds: 60
+    conditional:
+      field: inputs.workflow_type
+      equals: employee_support
+
+  - id: support_response
+    name: Support Response Generation
+    type: agent
+    agent: writer-agent
+    task: "Generate a helpful, empathetic response to the employee's query. Reference relevant policies, provide actionable steps, and include escalation options if needed."
+    depends_on: [knowledge_retrieval]
+    timeout_seconds: 60
+    conditional:
+      field: inputs.workflow_type
+      equals: employee_support
+
+  - id: review_preparation
+    name: Review Preparation
+    type: agent
+    agent: analyst-agent
+    task: "Prepare performance review documentation: gather feedback data, compile goal progress, calculate performance metrics, identify development areas, and generate review templates."
+    depends_on: [intake_validation, policy_lookup]
+    timeout_seconds: 120
+    conditional:
+      field: inputs.workflow_type
+      equals: review_cycle
+
+  - id: review_analysis
+    name: Review Content Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze performance data for patterns: strengths, improvement areas, career development opportunities, compensation adjustment indicators, and succession planning considerations."
+    depends_on: [review_preparation]
+    timeout_seconds: 90
+    conditional:
+      field: inputs.workflow_type
+      equals: review_cycle
+
+  - id: compliance_check
+    name: Compliance Audit
+    type: agent
+    agent: analyst-agent
+    task: "Run compliance checks for {{inputs.employee_data.department}}: certification status, training completion, policy acknowledgment, mandatory leave tracking, and regulatory requirements."
+    depends_on: [intake_validation, policy_lookup]
+    timeout_seconds: 120
+    conditional:
+      field: inputs.workflow_type
+      equals: compliance_audit
+
+  - id: compliance_gaps
+    name: Compliance Gap Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze compliance gaps: identify missing certifications, overdue training, policy violations, and regulatory risks. Prioritize by severity and deadline."
+    depends_on: [compliance_check]
+    timeout_seconds: 90
+    conditional:
+      field: inputs.workflow_type
+      equals: compliance_audit
+
+  - id: offboarding_workflow
+    name: Offboarding Processing
+    type: agent
+    agent: ops-agent
+    task: "Execute offboarding workflow for {{inputs.employee_data.name}}: generate exit interview questions, schedule knowledge transfer sessions, initiate equipment return, and process final payroll."
+    depends_on: [intake_validation, policy_lookup]
+    timeout_seconds: 180
+    conditional:
+      field: inputs.workflow_type
+      equals: offboarding
+
+  - id: access_revocation
+    name: Access Revocation
+    type: tool
+    tool: system_connector
+    config:
+      actions: [revoke_access, disable_account, collect_equipment, archive_data]
+      employee_id: "{{inputs.employee_data.employee_id}}"
+      effective_date: "{{inputs.employee_data.end_date}}"
+    depends_on: [offboarding_workflow]
+    timeout_seconds: 90
+    conditional:
+      field: inputs.workflow_type
+      equals: offboarding
+
+  - id: output_generation
+    name: Workflow Output Generation
+    type: transform
+    transform:
+      template: |
+        # HR Workflow Complete
+        
+        **Workflow:** {{inputs.workflow_type}}
+        **Employee:** {{inputs.employee_data.name}}
+        **Department:** {{inputs.employee_data.department}}
+        **Date:** {{current_date}}
+        
+        ## Actions Completed
+        {% for action in completed_actions %}
+        - [x] {{action.name}}: {{action.status}}
+        {% endfor %}
+        
+        ## Pending Items
+        {% for item in pending_items %}
+        - [ ] {{item.name}} (Due: {{item.due_date}})
+        {% endfor %}
+        
+        ## Policy References
+        {% for policy in policy_lookup.results %}
+        - {{policy.title}}: {{policy.summary}}
+        {% endfor %}
+        
+        ## Next Steps
+        {{next_steps}}
+    depends_on: [onboarding_workflow, employee_support, review_preparation, compliance_check, offboarding_workflow]
+    timeout_seconds: 30
+
+  - id: manager_notification
+    name: Manager Notification
+    type: tool
+    tool: notification_service
+    config:
+      recipients: "{{inputs.employee_data.manager}}"
+      template: hr_workflow_complete
+      include_actions: true
+      include_pending: true
+    depends_on: [output_generation]
+    timeout_seconds: 15
+
+  - id: compliance_logging
+    name: Compliance Logging
+    type: tool
+    tool: audit_log
+    config:
+      event_type: "hr_workflow_{{inputs.workflow_type}}"
+      employee_id: "{{inputs.employee_data.employee_id}}"
+      details: "{{output_generation}}"
+      retention_years: 7
+    depends_on: [output_generation]
+    timeout_seconds: 15
+
+on_failure:
+  - notify:
+      channel: "#hr-operations"
+      message: "HR assistant workflow failed at {{failed_step}} for {{inputs.employee_data.name}}"
+  - escalate:
+      to: hr-manager
+      priority: high
+      include_context: true

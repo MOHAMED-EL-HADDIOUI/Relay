@@ -1,0 +1,44 @@
+# Default reviewers for all files
+* @relay/core-team
+
+# API and core
+app/main.py @relay/core-team
+app/api/ @relay/core-team
+app/config.py @relay/core-team
+
+# Agents
+app/agents/ @relay/core-team
+app/agent/ @relay/core-team
+
+# Workflows
+app/workflows/ @relay/core-team
+
+# Security
+app/security/ @relay/security-team
+SECURITY.md @relay/security-team
+
+# SDK
+relay_sdk/ @relay/core-team
+sdk/ @relay/core-team
+
+# Documentation
+docs/ @relay/docs-team
+*.md @relay/docs-team
+
+# DevOps
+helm/ @relay/devops-team
+.github/ @relay/devops-team
+Dockerfile @relay/devops-team
+
+# Dashboard
+dashboard/ @relay/frontend-team
+
+# Tests
+tests/ @relay/core-team
+
+# Plugins
+app/plugins/ @relay/core-team
+
+# Benchmarks and stress
+app/bench/ @relay/core-team
+app/stress/ @relay/core-team

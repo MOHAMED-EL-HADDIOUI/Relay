@@ -1,0 +1,220 @@
+name: sales_assistant
+version: "1.0"
+description: Sales assistant pipeline: lead qualification, research, outreach, and follow-up
+author: Relay Team
+tags:
+  - sales
+  - lead-generation
+  - crm
+  - outreach
+  - pipeline
+inputs:
+  leads:
+    type: array
+    description: List of lead records to process
+    required: true
+  ideal_customer_profile:
+    type: object
+    description: ICP criteria for lead qualification
+    default:
+      industries: [technology, finance, healthcare]
+      company_size: [50, 10000]
+      revenue_min: 1000000
+      geo_regions: [north_america, europe]
+  outreach_sequence:
+    type: string
+    description: Outreach sequence template
+    default: standard_nurture
+  personalization_depth:
+    type: string
+    description: Level of personalization for outreach
+    default: medium
+    enum: [low, medium, high]
+  max_outreach_per_day:
+    type: integer
+    description: Maximum outreach messages per day
+    default: 30
+timeout:
+  step: 120
+  workflow: 900
+steps:
+  - id: lead_intake
+    name: Lead Intake & Deduplication
+    type: tool
+    tool: crm_connector
+    config:
+      leads: "{{inputs.leads}}"
+      deduplicate: true
+      merge_strategy: newest_wins
+      enrich_missing: true
+    timeout_seconds: 60
+
+  - id: lead_enrichment
+    name: Lead Enrichment
+    type: agent
+    agent: analyst-agent
+    task: "Enrich lead records with: company information, recent news, technology stack, funding status, decision-maker identification, social media presence, and mutual connections."
+    depends_on: [lead_intake]
+    timeout_seconds: 120
+
+  - id: icp_scoring
+    name: ICP Fit Scoring
+    type: agent
+    agent: analyst-agent
+    task: "Score each lead against the ideal customer profile: industry fit, company size match, revenue range, geographic alignment, technology compatibility, and growth indicators. Calculate composite fit score (0-100)."
+    depends_on: [lead_enrichment]
+    timeout_seconds: 90
+
+  - id: intent_analysis
+    name: Intent Signal Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze buyer intent signals: website visits, content downloads, competitor research, job postings, budget cycles, and trigger events. Score intent level and urgency."
+    depends_on: [lead_enrichment]
+    timeout_seconds: 90
+
+  - id: lead_scoring
+    name: Combined Lead Scoring
+    type: agent
+    agent: analyst-agent
+    task: "Combine ICP fit and intent signals into final lead score. Apply lead grading (A/B/C/D) based on score thresholds. Identify quick-win opportunities and long-term nurture candidates."
+    depends_on: [icp_scoring, intent_analysis]
+    timeout_seconds: 60
+
+  - id: qualification_decision
+    name: Qualification Routing
+    type: condition
+    condition:
+      field: lead_scoring.grade
+      operator: in
+      value: [A, B]
+    true_branch: sales_research
+    false_branch: nurture_queue
+    depends_on: [lead_scoring]
+
+  - id: sales_research
+    name: Deep Sales Research
+    type: agent
+    agent: analyst-agent
+    task: "Conduct deep research on qualified leads: company strategy analysis, competitive landscape, pain point identification, budget authority mapping, and optimal engagement approach."
+    depends_on: [qualification_decision]
+    timeout_seconds: 120
+
+  - id: personalized_outreach
+    name: Personalized Outreach Drafting
+    type: agent
+    agent: writer-agent
+    task: "Create personalized outreach messages for each qualified lead. Include: relevant pain points, value proposition alignment, social proof, and clear call-to-action. Adapt tone to {{inputs.personalization_depth}} level."
+    depends_on: [sales_research]
+    timeout_seconds: 120
+
+  - id: outreach_review
+    name: Outreach Quality Review
+    type: agent
+    agent: reviewer-agent
+    task: "Review all outreach drafts for: personalization accuracy, value proposition clarity, tone appropriateness, compliance with anti-spam regulations, and brand consistency."
+    depends_on: [personalized_outreach]
+    timeout_seconds: 60
+
+  - id: send_approval
+    name: Outreach Send Approval
+    type: tool
+    tool: approval_workflow
+    config:
+      queue: sales-outreach
+      auto_approve_threshold: 85
+      require_approval_below: 85
+      daily_limit: "{{inputs.max_outreach_per_day}}"
+    depends_on: [outreach_review]
+    timeout_seconds: 30
+
+  - id: send_outreach
+    name: Execute Outreach
+    type: tool
+    tool: email_sender
+    config:
+      sequence: "{{inputs.outreach_sequence}}"
+      rate_limit: "{{inputs.max_outreach_per_day}}"
+      track_engagement: true
+      schedule_optimal_time: true
+    depends_on: [send_approval]
+    timeout_seconds: 120
+
+  - id: nurture_queue
+    name: Nurture Queue Management
+    type: agent
+    agent: ops-agent
+    task: "Add non-qualified leads to appropriate nurture sequences based on their profile: industry-specific content, educational sequences, or re-engagement campaigns."
+    depends_on: [qualification_decision]
+    timeout_seconds: 60
+    conditional:
+      branch: false_branch
+
+  - id: engagement_tracking
+    name: Engagement Tracking
+    type: tool
+    tool: analytics_tracker
+    config:
+      track: [opens, clicks, replies, meetings_booked, demos_requested]
+      alert_threshold: high_interest
+      sync_to_crm: true
+    depends_on: [send_outreach]
+    timeout_seconds: 30
+
+  - id: follow_up_scheduling
+    name: Follow-up Scheduling
+    type: agent
+    agent: ops-agent
+    task: "Schedule follow-up activities based on engagement signals: immediate follow-up for high-intent responses, 3-day follow-up for opens without reply, 7-day follow-up for no engagement."
+    depends_on: [engagement_tracking]
+    timeout_seconds: 60
+
+  - id: pipeline_report
+    name: Pipeline Report
+    type: agent
+    agent: analyst-agent
+    task: "Generate sales pipeline report: lead volume, qualification rates, outreach performance, engagement metrics, pipeline velocity, and forecast updates."
+    depends_on: [follow_up_scheduling, nurture_queue]
+    timeout_seconds: 60
+
+  - id: daily_summary
+    name: Daily Sales Summary
+    type: transform
+    transform:
+      template: |
+        # Sales Assistant Daily Summary
+        
+        **Leads Processed:** {{lead_intake.lead_count}}
+        **Date:** {{current_date}}
+        
+        ## Lead Scoring
+        - Grade A: {{lead_scoring.grade_a_count}} leads
+        - Grade B: {{lead_scoring.grade_b_count}} leads
+        - Grade C: {{lead_scoring.grade_c_count}} leads
+        - Grade D: {{lead_scoring.grade_d_count}} leads
+        
+        ## Outreach Performance
+        - Messages sent: {{send_outreach.sent_count}}
+        - Open rate: {{engagement_tracking.open_rate}}
+        - Reply rate: {{engagement_tracking.reply_rate}}
+        - Meetings booked: {{engagement_tracking.meetings_booked}}
+        
+        ## Pipeline Impact
+        - New opportunities: {{pipeline_report.new_opportunities}}
+        - Pipeline value added: {{pipeline_report.pipeline_value}}
+        - Forecast impact: {{pipeline_report.forecast_change}}
+        
+        ## Top Opportunities
+        {% for lead in pipeline_report.top_leads %}
+        {{loop.index}}. {{lead.name}} ({{lead.company}}) - Score: {{lead.score}}
+        {% endfor %}
+    depends_on: [pipeline_report]
+    timeout_seconds: 30
+
+on_failure:
+  - notify:
+      channel: "#sales-ops"
+      message: "Sales assistant pipeline failed at {{failed_step}}"
+  - fallback:
+      action: queue_for_manual_review
+      priority: medium

@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relay-api
+  labels:
+    app: relay
+    component: api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: relay
+      component: api
+  template:
+    metadata:
+      labels:
+        app: relay
+        component: api
+    spec:
+      containers:
+      - name: relay-api
+        image: relay:latest
+        ports:
+        - containerPort: 8000
+        env:
+        - name: REDIS_URL
+          value: "redis://relay-redis:6379/0"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: relay-secrets
+              key: database-url
+        - name: CLAUDE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: relay-secrets
+              key: claude-api-key
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10

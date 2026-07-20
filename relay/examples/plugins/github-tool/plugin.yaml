@@ -1,0 +1,19 @@
+name: github-tool
+version: 1.0.0
+type: tool
+author:
+  name: Relay Team
+  company: Relay
+description: GitHub integration tool
+permissions:
+  - api.external
+  - network.access
+requirements:
+  relay:
+    minimum: "3.0"
+config:
+  required:
+    - GITHUB_TOKEN
+tags:
+  - github
+  - git

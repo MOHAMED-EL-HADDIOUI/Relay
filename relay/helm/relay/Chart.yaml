@@ -1,0 +1,15 @@
+apiVersion: v2
+name: relay
+description: Relay Platform - Multi-Agent Intelligence Platform
+type: application
+version: 1.0.0
+appVersion: "3.0.0"
+keywords:
+  - ai
+  - agents
+  - orchestration
+  - multi-agent
+home: https://github.com/relay/relay
+maintainers:
+  - name: Relay Team
+    email: team@relay.dev

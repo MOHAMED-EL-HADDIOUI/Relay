@@ -1,0 +1,111 @@
+name: customer_support
+version: "1.0"
+description: Customer support ticket triage and resolution pipeline
+author: Relay Team
+tags:
+  - support
+  - triage
+  - customer-service
+inputs:
+  ticket:
+    type: object
+    description: Support ticket data
+    required: true
+    properties:
+      subject:
+        type: string
+      body:
+        type: string
+      priority:
+        type: string
+        enum:
+          - low
+          - medium
+          - high
+          - critical
+      customer_email:
+        type: string
+timeout:
+  step: 120
+  workflow: 600
+steps:
+  - id: classify
+    name: Ticket Classification
+    type: agent
+    agent_type: analyst
+    task: "Classify the support ticket by category and urgency"
+    timeout: 30
+
+  - id: sentiment
+    name: Sentiment Analysis
+    type: agent
+    agent_type: analyst
+    task: "Analyze customer sentiment and emotional state"
+    timeout: 30
+
+  - id: knowledge_search
+    name: Knowledge Base Search
+    type: agent
+    agent_type: research
+    task: "Search knowledge base for relevant solutions"
+    timeout: 60
+
+  - id: solution_generation
+    name: Solution Generation
+    type: condition
+    condition:
+      field: classify.category
+      operator: in
+      value:
+        - billing
+        - technical
+        - general
+    true_branch: auto_resolve
+    false_branch: escalate
+
+  - id: auto_resolve
+    name: Auto-Resolution
+    type: agent
+    agent_type: coder
+    task: "Generate automated response based on knowledge base"
+    dependencies:
+      - knowledge_search
+      - sentiment
+    timeout: 60
+
+  - id: escalate
+    name: Escalation
+    type: agent
+    agent_type: planner
+    task: "Create escalation plan for complex issues"
+    dependencies:
+      - classify
+      - sentiment
+    timeout: 60
+    approval_required: true
+    approval_timeout: 600
+
+  - id: response
+    name: Response Generation
+    type: agent
+    agent_type: reviewer
+    task: "Generate final customer response"
+    dependencies:
+      - auto_resolve
+      - escalate
+    timeout: 60
+
+  - id: follow_up
+    name: Follow-up Scheduling
+    type: transform
+    transform:
+      template: |
+        Follow-up scheduled:
+        - Priority: {{ticket.priority}}
+        - Category: {{classify.category}}
+        - Sentiment: {{sentiment.analysis}}
+    dependencies:
+      - response
+outputs:
+  resolution: response.output
+  follow_up: follow_up.output

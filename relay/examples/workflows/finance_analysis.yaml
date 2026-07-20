@@ -1,0 +1,169 @@
+name: finance_analysis
+version: "1.0"
+description: Financial data analysis pipeline with collection, analysis, reporting, and risk assessment
+author: Relay Team
+tags:
+  - finance
+  - analysis
+  - risk-assessment
+  - reporting
+  - compliance
+inputs:
+  analysis_type:
+    type: string
+    description: Type of financial analysis
+    required: true
+    enum: [portfolio, quarterly_report, risk_assessment, budget_forecast, compliance_audit]
+  time_period:
+    type: string
+    description: Analysis time period
+    default: current_quarter
+    enum: [current_quarter, last_quarter, ytd, custom]
+  custom_start_date:
+    type: string
+    description: Custom start date (YYYY-MM-DD) if time_period is custom
+  custom_end_date:
+    type: string
+    description: Custom end date (YYYY-MM-DD) if time_period is custom
+  data_sources:
+    type: array
+    description: Financial data sources to pull from
+    default: [general_ledger, accounts_payable, accounts_receivable, bank_statements]
+  currency:
+    type: string
+    description: Reporting currency
+    default: USD
+timeout:
+  step: 180
+  workflow: 1200
+steps:
+  - id: data_collection
+    name: Financial Data Collection
+    type: tool
+    tool: data_connector
+    config:
+      sources: "{{inputs.data_sources}}"
+      time_period: "{{inputs.time_period}}"
+      start_date: "{{inputs.custom_start_date}}"
+      end_date: "{{inputs.custom_end_date}}"
+      currency: "{{inputs.currency}}"
+      include_metadata: true
+    timeout_seconds: 180
+
+  - id: data_validation
+    name: Data Validation & Reconciliation
+    type: agent
+    agent: analyst-agent
+    task: "Validate financial data integrity: check for missing entries, duplicate transactions, out-of-balance accounts, and reconciliation discrepancies. Report any anomalies."
+    depends_on: [data_collection]
+    timeout_seconds: 120
+
+  - id: compliance_check
+    name: Regulatory Compliance Check
+    type: agent
+    agent: analyst-agent
+    task: "Run compliance checks against accounting standards (GAAP/IFRS). Verify proper categorization, accrual accuracy, and regulatory reporting requirements."
+    depends_on: [data_validation]
+    timeout_seconds: 120
+
+  - id: financial_analysis
+    name: Core Financial Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Perform comprehensive financial analysis: P&L analysis, balance sheet review, cash flow analysis, variance analysis against budget and prior period, and key ratio calculations."
+    depends_on: [data_validation]
+    timeout_seconds: 180
+
+  - id: risk_assessment
+    name: Risk Assessment
+    type: agent
+    agent: analyst-agent
+    task: "Assess financial risks: credit risk exposure, liquidity risk, market risk, operational risk, and concentration risk. Calculate VaR and stress test scenarios."
+    depends_on: [financial_analysis]
+    timeout_seconds: 180
+
+  - id: trend_analysis
+    name: Trend & Pattern Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze financial trends: revenue growth patterns, cost structure changes, margin trends, seasonal patterns, and peer benchmarking comparisons."
+    depends_on: [financial_analysis]
+    timeout_seconds: 120
+
+  - id: anomaly_detection
+    name: Anomaly Detection
+    type: agent
+    agent: analyst-agent
+    task: "Detect financial anomalies using statistical methods: unusual transactions, spending pattern deviations, revenue recognition timing issues, and potential fraud indicators."
+    depends_on: [data_validation]
+    timeout_seconds: 120
+
+  - id: forecast_generation
+    name: Forecast Generation
+    type: agent
+    agent: analyst-agent
+    task: "Generate financial forecasts based on historical trends, seasonality, and current trajectory. Include revenue forecast, expense projection, and cash flow forecast with confidence intervals."
+    depends_on: [trend_analysis]
+    timeout_seconds: 150
+
+  - id: executive_summary
+    name: Executive Summary
+    type: agent
+    agent: analyst-agent
+    task: "Create a concise executive summary highlighting key financial metrics, significant variances, risk indicators, and strategic recommendations."
+    depends_on: [financial_analysis, risk_assessment, anomaly_detection]
+    timeout_seconds: 120
+
+  - id: report_generation
+    name: Financial Report Generation
+    type: transform
+    transform:
+      template: |
+        # Financial Analysis Report
+        **Period:** {{inputs.time_period}} | **Currency:** {{inputs.currency}}
+        
+        ## Executive Summary
+        {{executive_summary.output}}
+        
+        ## Financial Highlights
+        {{financial_analysis.highlights}}
+        
+        ## Risk Assessment
+        {{risk_assessment.summary}}
+        
+        ## Key Metrics
+        | Metric | Value | Change |
+        |--------|-------|--------|
+        {{financial_analysis.metrics_table}}
+        
+        ## Anomalies Detected
+        {{anomaly_detection.findings}}
+        
+        ## Forecast
+        {{forecast_generation.summary}}
+        
+        ## Compliance Status
+        {{compliance_check.status}}
+    depends_on: [executive_summary, forecast_generation, compliance_check]
+    timeout_seconds: 60
+
+  - id: distribution
+    name: Report Distribution
+    type: tool
+    tool: notification_service
+    config:
+      recipients: finance-team
+      channels: ["#finance-reports"]
+      attachment_format: pdf
+      include_raw_data: false
+    depends_on: [report_generation]
+    timeout_seconds: 30
+
+on_failure:
+  - notify:
+      channel: "#finance-alerts"
+      message: "Financial analysis pipeline failed at {{failed_step}}"
+  - create_ticket:
+      type: bug
+      priority: high
+      assignee: finance-ops

@@ -1,0 +1,15 @@
+name: security-policy
+version: 1.0.0
+type: policy
+author:
+  name: Relay Team
+  company: Relay
+description: Security governance policy
+permissions:
+  - api.internal
+requirements:
+  relay:
+    minimum: "3.0"
+tags:
+  - security
+  - governance

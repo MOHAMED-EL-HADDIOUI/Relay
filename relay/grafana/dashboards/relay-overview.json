@@ -1,0 +1,213 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "title": "Relay Overview",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "title": "HTTP Requests / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 1 },
+      "targets": [
+        {
+          "expr": "rate(relay_http_requests_total[5m])",
+          "legendFormat": "{{method}} {{endpoint}} {{status_code}}"
+        }
+      ]
+    },
+    {
+      "title": "HTTP Latency P95",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 1 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(relay_http_request_duration_seconds_bucket[5m]))",
+          "legendFormat": "P95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, rate(relay_http_request_duration_seconds_bucket[5m]))",
+          "legendFormat": "P99"
+        }
+      ]
+    },
+    {
+      "title": "Active Agents",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 4, "x": 12, "y": 1 },
+      "targets": [
+        {
+          "expr": "sum(relay_agents_registered)",
+          "legendFormat": "Total"
+        }
+      ]
+    },
+    {
+      "title": "Active Workflows",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 4, "x": 16, "y": 1 },
+      "targets": [
+        {
+          "expr": "relay_workflows_active",
+          "legendFormat": "Running"
+        }
+      ]
+    },
+    {
+      "title": "Rate Limit Rejections",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 4, "x": 20, "y": 1 },
+      "targets": [
+        {
+          "expr": "rate(relay_rate_limit_rejections_total[5m])",
+          "legendFormat": "/sec"
+        }
+      ]
+    },
+    {
+      "title": "LLM Usage",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 },
+      "collapsed": false
+    },
+    {
+      "title": "LLM Calls / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 10 },
+      "targets": [
+        {
+          "expr": "rate(relay_llm_calls_total[5m])",
+          "legendFormat": "{{provider}} {{model}} {{status}}"
+        }
+      ]
+    },
+    {
+      "title": "LLM Tokens / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 10 },
+      "targets": [
+        {
+          "expr": "rate(relay_llm_tokens_total[5m])",
+          "legendFormat": "{{provider}} {{model}} {{direction}}"
+        }
+      ]
+    },
+    {
+      "title": "LLM Cost / hour",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 10 },
+      "targets": [
+        {
+          "expr": "rate(relay_llm_cost_usd_total[1h])",
+          "legendFormat": "{{provider}} {{model}}"
+        }
+      ]
+    },
+    {
+      "title": "Workflows & Agents",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 18 },
+      "collapsed": false
+    },
+    {
+      "title": "Workflow Throughput",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 19 },
+      "targets": [
+        {
+          "expr": "rate(relay_workflows_total[5m])",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "title": "Workflow Duration P95",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 19 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(relay_workflow_duration_seconds_bucket[5m]))",
+          "legendFormat": "P95"
+        }
+      ]
+    },
+    {
+      "title": "Agent Tasks / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 19 },
+      "targets": [
+        {
+          "expr": "rate(relay_agent_tasks_total[5m])",
+          "legendFormat": "{{agent_type}} {{status}}"
+        }
+      ]
+    },
+    {
+      "title": "Queue & Memory",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 27 },
+      "collapsed": false
+    },
+    {
+      "title": "Queue Depth",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 28 },
+      "targets": [
+        {
+          "expr": "relay_queue_depth",
+          "legendFormat": "{{queue_name}}"
+        }
+      ]
+    },
+    {
+      "title": "Memory Entries",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 28 },
+      "targets": [
+        {
+          "expr": "relay_memory_entries",
+          "legendFormat": "{{backend}}"
+        }
+      ]
+    },
+    {
+      "title": "Pending Approvals",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 4, "x": 16, "y": 28 },
+      "targets": [
+        {
+          "expr": "relay_approvals_pending",
+          "legendFormat": "Pending"
+        }
+      ]
+    },
+    {
+      "title": "Plugins Loaded",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 4, "x": 20, "y": 28 },
+      "targets": [
+        {
+          "expr": "sum(relay_plugins_loaded)",
+          "legendFormat": "Total"
+        }
+      ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["relay", "overview"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Relay Overview",
+  "uid": "relay-overview",
+  "version": 1
+}

@@ -1,0 +1,79 @@
+name: research_team
+version: "1.0"
+description: Multi-agent research team for comprehensive topic analysis
+author: Relay Team
+tags:
+  - research
+  - analysis
+  - multi-agent
+inputs:
+  topic:
+    type: string
+    description: Research topic
+    required: true
+  depth:
+    type: string
+    description: Research depth (shallow, medium, deep)
+    default: medium
+timeout:
+  step: 300
+  workflow: 1800
+steps:
+  - id: literature_search
+    name: Literature Search
+    type: agent
+    agent_type: research
+    task: "Search for recent publications, articles, and data on: {{topic}}"
+    timeout: 120
+
+  - id: data_analysis
+    name: Data Analysis
+    type: agent
+    agent_type: analyst
+    task: "Analyze the research data and identify key trends for: {{topic}}"
+    dependencies:
+      - literature_search
+    timeout: 180
+
+  - id: fact_check
+    name: Fact Checking
+    type: agent
+    agent_type: research
+    task: "Verify the key findings and check for accuracy"
+    dependencies:
+      - literature_search
+    timeout: 120
+
+  - id: synthesis
+    name: Research Synthesis
+    type: parallel
+    steps:
+      - id: trend_summary
+        name: Trend Summary
+        type: agent
+        agent_type: analyst
+        task: "Create a summary of key trends"
+        dependencies:
+          - data_analysis
+
+      - id: gap_analysis
+        name: Gap Analysis
+        type: agent
+        agent_type: analyst
+        task: "Identify gaps in current research"
+        dependencies:
+          - data_analysis
+
+  - id: report_generation
+    name: Report Generation
+    type: agent
+    agent_type: research
+    task: "Generate a comprehensive research report on {{topic}}"
+    dependencies:
+      - synthesis
+      - fact_check
+    timeout: 300
+    output_mapping:
+      report: output
+outputs:
+  report: synthesis.output

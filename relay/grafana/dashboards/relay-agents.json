@@ -1,0 +1,49 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "panels": [
+    {
+      "title": "Agent Fleet Status",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "sum(relay_agents_registered)", "legendFormat": "Total Agents" }]
+    },
+    {
+      "title": "Agent Tasks / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 6, "y": 0 },
+      "targets": [{ "expr": "rate(relay_agent_tasks_total[5m])", "legendFormat": "{{agent_type}} {{status}}" }]
+    },
+    {
+      "title": "Agent Task Latency P95",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(relay_agent_task_duration_seconds_bucket[5m]))", "legendFormat": "P95 {{agent_type}}" }]
+    },
+    {
+      "title": "Router Decisions / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [{ "expr": "rate(relay_router_decisions_total[5m])", "legendFormat": "{{source}} -> {{destination}}" }]
+    },
+    {
+      "title": "Tool Calls / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [{ "expr": "rate(relay_tool_calls_total[5m])", "legendFormat": "{{tool_name}} {{status}}" }]
+    },
+    {
+      "title": "Planner Plans / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [{ "expr": "rate(relay_planner_plans_total[5m])", "legendFormat": "{{status}}" }]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "tags": ["relay", "agents"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Relay Agents",
+  "uid": "relay-agents",
+  "version": 1
+}

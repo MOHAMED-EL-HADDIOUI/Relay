@@ -1,0 +1,161 @@
+# Default values for Relay
+
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+
+# API Server
+api:
+  replicaCount: 2
+  image:
+    repository: relay/relay-api
+    tag: "3.0.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Worker
+worker:
+  replicaCount: 3
+  image:
+    repository: relay/relay-worker
+    tag: "3.0.0"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  autoscaling:
+    enabled: false
+    minReplicas: 3
+    maxReplicas: 20
+    targetCPUUtilizationPercentage: 70
+
+# PostgreSQL
+postgresql:
+  enabled: true
+  auth:
+    postgresPassword: "relay-postgres"
+    username: "relay"
+    password: "relay-password"
+    database: "relay"
+  primary:
+    persistence:
+      enabled: true
+      size: 10Gi
+    resources:
+      requests:
+        cpu: 250m
+        memory: 256Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+
+# Redis
+redis:
+  enabled: true
+  auth:
+    enabled: true
+    password: "relay-redis"
+  master:
+    persistence:
+      enabled: true
+      size: 2Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+# Ingress
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+  hosts:
+    - host: relay.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: relay-tls
+      hosts:
+        - relay.example.com
+
+# Network Policy
+networkPolicy:
+  enabled: true
+
+# Pod Disruption Budget
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Monitoring
+monitoring:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+  grafana:
+    dashboard:
+      enabled: true
+
+# Rate Limiting
+rateLimiting:
+  enabled: true
+  defaultRequestsPerMinute: 120
+  defaultRequestsPerHour: 5000
+  defaultRequestsPerDay: 50000
+
+# SSO
+sso:
+  enabled: false
+  oidc:
+    enabled: false
+    provider: "google"
+    clientId: ""
+    clientSecret: ""
+    issuer: ""
+  saml:
+    enabled: false
+    entityId: ""
+    ssoUrl: ""
+    certificate: ""
+
+# Secrets
+secrets:
+  encryptionKey: ""
+  jwtSecret: ""
+
+# Application Config
+config:
+  logLevel: "INFO"
+  logFormat: "json"
+  metricsEnabled: "true"
+  redisUrl: ""
+  databaseUrl: ""

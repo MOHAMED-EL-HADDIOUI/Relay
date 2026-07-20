@@ -1,0 +1,31 @@
+from __future__ import annotations
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from app.config import get_settings
+from app.db.models import Base
+
+settings = get_settings()
+
+engine = create_async_engine(
+    settings.DATABASE_URL,
+    pool_size=settings.DATABASE_POOL_SIZE,
+    max_overflow=20,
+    echo=settings.DEBUG,
+)
+
+async_session_factory = async_sessionmaker(
+    engine, class_=AsyncSession, expire_on_commit=False
+)
+
+
+async def init_db() -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+
+async def get_db() -> AsyncSession:
+    async with async_session_factory() as session:
+        yield session
+
+
+async def close_db() -> None:
+    await engine.dispose()

@@ -1,0 +1,202 @@
+name: incident_response
+version: "1.0"
+description: Automated incident response pipeline: detection, triage, investigation, remediation, and postmortem
+author: Relay Team
+tags:
+  - incident-response
+  - sre
+  - reliability
+  - on-call
+  - postmortem
+inputs:
+  incident_report:
+    type: object
+    description: Initial incident report data
+    required: true
+    properties:
+      title:
+        type: string
+      severity:
+        type: string
+        enum: [sev1, sev2, sev3, sev4]
+      source:
+        type: string
+      description:
+        type: string
+      affected_services:
+        type: array
+        items:
+          type: string
+  auto_remediate:
+    type: boolean
+    description: Enable automated remediation for known patterns
+    default: true
+  notification_channels:
+    type: array
+    description: Channels for incident notifications
+    default: ["#incidents", "#oncall"]
+timeout:
+  step: 300
+  workflow: 3600
+steps:
+  - id: incident_intake
+    name: Incident Intake
+    type: agent
+    agent: ops-agent
+    task: "Parse and validate the incident report. Extract key details: severity, affected services, impact scope, and initial symptoms. Create a structured incident record."
+    timeout_seconds: 60
+
+  - id: severity_validation
+    name: Severity Validation
+    type: agent
+    agent: analyst-agent
+    task: "Validate the reported severity by cross-referencing affected services, user impact, and SLA implications. Escalate if under-reported. Compare with historical incidents."
+    depends_on: [incident_intake]
+    timeout_seconds: 60
+
+  - id: war_room_creation
+    name: War Room Setup
+    type: tool
+    tool: communication_hub
+    config:
+      incident_id: "{{incident_intake.incident_id}}"
+      channels: "{{inputs.notification_channels}}"
+      auto_invite_oncall: true
+      include_services: "{{inputs.incident_report.affected_services}}"
+    depends_on: [severity_validation]
+    timeout_seconds: 30
+
+  - id: initial_triage
+    name: Initial Triage
+    type: agent
+    agent: ops-agent
+    task: "Perform initial triage: determine if this is a known issue, check for related ongoing incidents, assess blast radius, and identify the most likely root cause category."
+    depends_on: [war_room_creation]
+    timeout_seconds: 120
+
+  - id: log_analysis
+    name: Log Analysis
+    type: agent
+    agent: ops-agent
+    task: "Analyze application and infrastructure logs for the affected services. Search for error patterns, anomalies, and correlation with the incident timeline."
+    depends_on: [initial_triage]
+    timeout_seconds: 180
+
+  - id: metric_analysis
+    name: Metric Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze system metrics: CPU, memory, disk, network, request rates, error rates, latency percentiles. Identify deviations from baseline for affected services."
+    depends_on: [initial_triage]
+    timeout_seconds: 180
+
+  - id: dependency_trace
+    name: Dependency Trace
+    type: agent
+    agent: ops-agent
+    task: "Trace upstream and downstream dependencies for affected services. Identify potential cascading failures, network partitions, or external dependency issues."
+    depends_on: [log_analysis, metric_analysis]
+    timeout_seconds: 120
+
+  - id: root_cause_hypothesis
+    name: Root Cause Hypothesis
+    type: agent
+    agent: analyst-agent
+    task: "Synthesize all findings into root cause hypotheses ranked by likelihood. For each hypothesis, identify supporting evidence and validation steps."
+    depends_on: [dependency_trace]
+    timeout_seconds: 90
+
+  - id: remediation_plan
+    name: Remediation Plan
+    type: agent
+    agent: ops-agent
+    task: "Create a prioritized remediation plan. Include immediate mitigations (restarts, scaling, config changes), short-term fixes, and long-term prevention steps."
+    depends_on: [root_cause_hypothesis]
+    timeout_seconds: 90
+
+  - id: remediation_decision
+    name: Remediation Approval
+    type: condition
+    condition:
+      field: inputs.auto_remediate
+      operator: equals
+      value: true
+    true_branch: execute_remediation
+    false_branch: manual_remediation
+    depends_on: [remediation_plan]
+
+  - id: execute_remediation
+    name: Execute Automated Remediation
+    type: tool
+    tool: remediation_runner
+    config:
+      incident_id: "{{incident_intake.incident_id}}"
+      plan: "{{remediation_plan}}"
+      safe_actions: [restart, scale, config_rollback]
+      require_approval_for: [database_changes, network_changes]
+    depends_on: [remediation_decision]
+    timeout_seconds: 300
+    approval_required: true
+    approval_timeout: 120
+
+  - id: manual_remediation
+    name: Manual Remediation Queue
+    type: agent
+    agent: ops-agent
+    task: "Prepare detailed runbook for manual remediation. Include step-by-step commands, expected outcomes, and rollback procedures."
+    depends_on: [remediation_decision]
+    timeout_seconds: 60
+
+  - id: validation
+    name: Resolution Validation
+    type: agent
+    agent: analyst-agent
+    task: "Validate that the incident is resolved. Check affected service health, error rates, latency, and user-facing functionality. Confirm no regression."
+    depends_on: [execute_remediation, manual_remediation]
+    timeout_seconds: 120
+
+  - id: impact_summary
+    name: Impact Summary
+    type: agent
+    agent: analyst-agent
+    task: "Calculate total incident impact: duration, affected users, SLA breach status, revenue impact, and data integrity status."
+    depends_on: [validation]
+    timeout_seconds: 60
+
+  - id: postmortem_draft
+    name: Postmortem Draft
+    type: agent
+    agent: analyst-agent
+    task: "Generate a blameless postmortem draft including: timeline, root cause analysis, impact assessment, what went well, what went wrong, action items, and lessons learned."
+    depends_on: [impact_summary]
+    timeout_seconds: 180
+
+  - id: action_items
+    name: Action Item Extraction
+    type: agent
+    agent: ops-agent
+    task: "Extract and prioritize action items from the postmortem. Create tickets for each item with assignee suggestions, priority, and due dates."
+    depends_on: [postmortem_draft]
+    timeout_seconds: 60
+
+  - id: final_notification
+    name: Final Incident Report
+    type: tool
+    tool: notification_service
+    config:
+      channels: "{{inputs.notification_channels}}"
+      template: incident_resolved
+      include_timeline: true
+      include_metrics: true
+    depends_on: [action_items]
+    timeout_seconds: 15
+
+on_failure:
+  - escalate:
+      severity: critical
+      message: "Incident response workflow failed. Manual intervention required."
+      notify: ["#incident-response", "#engineering-leadership"]
+  - create_ticket:
+      type: incident
+      priority: P1
+      assignee: oncall-sre

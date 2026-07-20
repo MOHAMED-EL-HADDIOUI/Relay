@@ -1,0 +1,19 @@
+name: weather-agent
+version: 1.0.0
+type: agent
+author:
+  name: Relay Team
+  company: Relay
+description: A weather information agent plugin
+permissions:
+  - api.external
+  - network.access
+requirements:
+  relay:
+    minimum: "3.0"
+config:
+  required:
+    - WEATHER_API_KEY
+tags:
+  - weather
+  - information

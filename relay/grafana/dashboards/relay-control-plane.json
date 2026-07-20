@@ -1,0 +1,55 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "panels": [
+    {
+      "title": "Active Deployments",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "sum(relay_deployments_active)", "legendFormat": "Total" }]
+    },
+    {
+      "title": "Deployments / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 6, "y": 0 },
+      "targets": [{ "expr": "rate(relay_deployments_total[5m])", "legendFormat": "{{operation}} {{status}}" }]
+    },
+    {
+      "title": "Pending Approvals",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "relay_approvals_pending", "legendFormat": "Pending" }]
+    },
+    {
+      "title": "Billing Cost / day (USD)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [{ "expr": "rate(relay_billing_cost_usd_total[1d])", "legendFormat": "{{org_id}} {{category}}" }]
+    },
+    {
+      "title": "Approval Wait Time P95",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(relay_approval_wait_seconds_bucket[5m]))", "legendFormat": "P95" }]
+    },
+    {
+      "title": "SSO Logins / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [{ "expr": "rate(relay_sso_login_total[5m])", "legendFormat": "{{provider}} {{status}}" }]
+    },
+    {
+      "title": "Invoices Generated",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [{ "expr": "rate(relay_billing_invoice_total[5m])", "legendFormat": "{{status}}" }]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "tags": ["relay", "control-plane"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Relay Control Plane",
+  "uid": "relay-control-plane",
+  "version": 1
+}

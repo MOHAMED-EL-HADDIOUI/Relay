@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relay-worker
+  labels:
+    app: relay
+    component: worker
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: relay
+      component: worker
+  template:
+    metadata:
+      labels:
+        app: relay
+        component: worker
+    spec:
+      containers:
+      - name: relay-worker
+        image: relay:latest
+        command: ["python", "-m", "app.runtime.worker"]
+        env:
+        - name: REDIS_URL
+          value: "redis://relay-redis:6379/0"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: relay-secrets
+              key: database-url
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "1000m"

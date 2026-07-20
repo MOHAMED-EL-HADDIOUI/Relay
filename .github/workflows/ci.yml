@@ -1,0 +1,63 @@
+name: Relay CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install ruff mypy
+      - run: ruff check relay/
+      - run: mypy relay/app/ --ignore-missing-imports
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 10s
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: relay
+          POSTGRES_PASSWORD: relay
+          POSTGRES_DB: relay
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U relay" --health-interval 10s
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r relay/requirements.txt
+      - run: pip install pytest pytest-asyncio pytest-cov bandit
+      - run: pytest relay/tests/ -v --cov=app --cov-report=xml
+      - run: bandit -r relay/app/ -ll
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install bandit safety
+      - run: bandit -r relay/app/ -ll
+      - run: safety check -r relay/requirements.txt
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [test]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t relay:${{ github.sha }} .
+      - run: docker run --rm relay:${{ github.sha }} python -c "from app.main import app; print('Import OK')"

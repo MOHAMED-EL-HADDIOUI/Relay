@@ -1,0 +1,55 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "panels": [
+    {
+      "title": "LLM Calls / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [{ "expr": "rate(relay_llm_calls_total[5m])", "legendFormat": "{{provider}} {{model}} {{status}}" }]
+    },
+    {
+      "title": "LLM Latency P95",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [{ "expr": "histogram_quantile(0.95, rate(relay_llm_call_duration_seconds_bucket[5m]))", "legendFormat": "P95 {{provider}}" }]
+    },
+    {
+      "title": "Tokens / sec (Input)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [{ "expr": "rate(relay_llm_tokens_total{direction='input'}[5m])", "legendFormat": "{{provider}} {{model}}" }]
+    },
+    {
+      "title": "Tokens / sec (Output)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [{ "expr": "rate(relay_llm_tokens_total{direction='output'}[5m])", "legendFormat": "{{provider}} {{model}}" }]
+    },
+    {
+      "title": "LLM Cost / hour (USD)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [{ "expr": "rate(relay_llm_cost_usd_total[1h])", "legendFormat": "{{provider}} {{model}}" }]
+    },
+    {
+      "title": "Total LLM Cost (USD)",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 16 },
+      "targets": [{ "expr": "sum(relay_llm_cost_usd_total)", "legendFormat": "Total" }]
+    },
+    {
+      "title": "Total Tokens Consumed",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 16 },
+      "targets": [{ "expr": "sum(relay_llm_tokens_total)", "legendFormat": "Total" }]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "tags": ["relay", "llm"],
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "Relay LLM",
+  "uid": "relay-llm",
+  "version": 1
+}

@@ -1,0 +1,206 @@
+name: content_moderation
+version: "1.0"
+description: Content moderation pipeline: detection, classification, action, and reporting
+author: Relay Team
+tags:
+  - moderation
+  - safety
+  - content-review
+  - compliance
+  - policy
+inputs:
+  content_items:
+    type: array
+    description: Content items to moderate (text, images, videos, audio)
+    required: true
+  strictness_level:
+    type: string
+    description: Moderation strictness level
+    default: standard
+    enum: [lenient, standard, strict, zero_tolerance]
+  policy_set:
+    type: string
+    description: Policy set to apply
+    default: community_standard
+  auto_action:
+    type: boolean
+    description: Enable automatic moderation actions
+    default: true
+  appeal_enabled:
+    type: boolean
+    description: Enable appeal workflow for moderation decisions
+    default: true
+timeout:
+  step: 60
+  workflow: 600
+steps:
+  - id: content_intake
+    name: Content Intake
+    type: tool
+    tool: content_loader
+    config:
+      items: "{{inputs.content_items}}"
+      extract_metadata: true
+      preserve_original: true
+    timeout_seconds: 60
+
+  - id: pre_screening
+    name: Pre-Screening
+    type: agent
+    agent: analyst-agent
+    task: "Perform initial pre-screening: detect content type, language, encoding quality, and basic integrity checks. Flag obviously problematic content for immediate review."
+    depends_on: [content_intake]
+    timeout_seconds: 30
+
+  - id: text_analysis
+    name: Text Content Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze text content for: hate speech, harassment, bullying, threats, self-harm references, explicit content, misinformation, spam, and policy violations. Score confidence for each category."
+    depends_on: [pre_screening]
+    timeout_seconds: 45
+
+  - id: image_analysis
+    name: Image Content Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze image content for: NSFW content, violence, gore, hate symbols, text overlay violations, and policy violations. Use both visual analysis and metadata inspection."
+    depends_on: [pre_screening]
+    timeout_seconds: 60
+
+  - id: media_analysis
+    name: Media Content Analysis
+    type: agent
+    agent: analyst-agent
+    task: "Analyze video/audio content for: prohibited audio content, violent scenes, explicit material, and copyright violations. Sample key frames and audio segments."
+    depends_on: [pre_screening]
+    timeout_seconds: 90
+
+  - id: policy_engine
+    name: Policy Evaluation
+    type: agent
+    agent: analyst-agent
+    task: "Apply the {{inputs.policy_set}} policy set to all analysis results. Map detected violations to specific policy rules. Calculate severity scores based on {{inputs.strictness_level}} thresholds."
+    depends_on: [text_analysis, image_analysis, media_analysis]
+    timeout_seconds: 45
+
+  - id: context_evaluation
+    name: Context Evaluation
+    type: agent
+    agent: analyst-agent
+    task: "Evaluate content in context: consider the content's purpose, creator intent, audience, platform norms, and cultural factors. Distinguish between violations and acceptable content (news, education, satire)."
+    depends_on: [policy_engine]
+    timeout_seconds: 60
+
+  - id: decision_engine
+    name: Moderation Decision
+    type: agent
+    agent: reviewer-agent
+    task: "Make final moderation decision: approve, warn, restrict, remove, or escalate. Document reasoning, evidence, and confidence level. Flag borderline cases for human review."
+    depends_on: [context_evaluation]
+    timeout_seconds: 30
+
+  - id: action_routing
+    name: Action Routing
+    type: condition
+    condition:
+      field: decision_engine.decision
+      operator: in
+      value: [approve]
+    true_branch: approve_content
+    false_branch: enforce_action
+    depends_on: [decision_engine]
+
+  - id: approve_content
+    name: Approve Content
+    type: tool
+    tool: content_manager
+    config:
+      action: approve
+      log_decision: true
+      confidence: "{{decision_engine.confidence}}"
+    depends_on: [action_routing]
+    timeout_seconds: 15
+
+  - id: enforce_action
+    name: Enforce Moderation Action
+    type: tool
+    tool: content_manager
+    config:
+      action: "{{decision_engine.decision}}"
+      notify_creator: true
+      include_policy_reference: true
+      appeal_enabled: "{{inputs.appeal_enabled}}"
+      auto_action: "{{inputs.auto_action}}"
+    depends_on: [action_routing]
+    timeout_seconds: 30
+
+  - id: creator_notification
+    name: Creator Notification
+    type: tool
+    tool: notification_service
+    config:
+      template: moderation_decision
+      include_evidence: true
+      include_appeal_info: "{{inputs.appeal_enabled}}"
+      include_policy_reference: true
+    depends_on: [enforce_action]
+    timeout_seconds: 15
+
+  - id: appeal_processing
+    name: Appeal Processing
+    type: agent
+    agent: reviewer-agent
+    task: "Process moderation appeals: review original decision, evaluate appeal arguments, check for policy misapplication, and render final verdict. Maintain audit trail."
+    depends_on: [enforce_action]
+    timeout_seconds: 120
+    conditional:
+      enabled: "{{inputs.appeal_enabled}}"
+
+  - id: reporting
+    name: Moderation Reporting
+    type: agent
+    agent: analyst-agent
+    task: "Generate moderation analytics: violation categories, action distribution, false positive rates, appeal outcomes, trending violations, and policy effectiveness metrics."
+    depends_on: [approve_content, enforce_action]
+    timeout_seconds: 60
+
+  - id: daily_summary
+    name: Daily Moderation Summary
+    type: transform
+    transform:
+      template: |
+        # Content Moderation Daily Report
+        
+        **Processed:** {{content_intake.item_count}} items
+        **Period:** {{content_intake.time_range}}
+        **Strictness:** {{inputs.strictness_level}}
+        
+        ## Decision Summary
+        {% for decision in reporting.decision_breakdown %}
+        - **{{decision.action}}**: {{decision.count}} ({{decision.percentage}}%)
+        {% endfor %}
+        
+        ## Violation Categories
+        {% for category in reporting.violation_categories %}
+        - **{{category.name}}**: {{category.count}} ({{category.severity_avg}} avg severity)
+        {% endfor %}
+        
+        ## Performance
+        - Auto-action rate: {{reporting.auto_action_rate}}
+        - Appeal rate: {{reporting.appeal_rate}}
+        - Appeal overturn rate: {{reporting.appeal_overturn_rate}}
+        - Avg processing time: {{reporting.avg_processing_time}}
+        
+        ## Policy Effectiveness
+        {{reporting.policy_effectiveness}}
+    depends_on: [reporting]
+    timeout_seconds: 30
+
+on_failure:
+  - notify:
+      channel: "#moderation-alerts"
+      message: "Content moderation pipeline failed at {{failed_step}}"
+  - fallback:
+      action: queue_for_human_review
+      priority: high

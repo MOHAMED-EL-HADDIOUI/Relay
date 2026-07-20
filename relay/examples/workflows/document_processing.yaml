@@ -1,0 +1,153 @@
+name: document_processing
+version: "1.0"
+description: Document processing pipeline: extraction, classification, summarization, and routing
+author: Relay Team
+tags:
+  - documents
+  - processing
+  - extraction
+  - classification
+  - automation
+inputs:
+  documents:
+    type: array
+    description: List of document URLs or file paths to process
+    required: true
+  processing_mode:
+    type: string
+    description: Processing mode (full, extract_only, classify_only)
+    default: full
+    enum: [full, extract_only, classify_only]
+  target_language:
+    type: string
+    description: Target language for translation if needed
+    default: en
+  output_format:
+    type: string
+    description: Output format for processed documents
+    default: structured_json
+    enum: [structured_json, markdown, csv]
+timeout:
+  step: 120
+  workflow: 900
+steps:
+  - id: document_intake
+    name: Document Intake
+    type: tool
+    tool: document_loader
+    config:
+      sources: "{{inputs.documents}}"
+      detect_format: true
+      extract_metadata: true
+    timeout_seconds: 120
+
+  - id: format_detection
+    name: Format Detection & Preprocessing
+    type: tool
+    tool: format_detector
+    config:
+      supported_formats: [pdf, docx, html, txt, csv, xlsx, image]
+      ocr_enabled: true
+      language_detection: true
+    depends_on: [document_intake]
+    timeout_seconds: 60
+
+  - id: content_extraction
+    name: Content Extraction
+    type: agent
+    agent: analyst-agent
+    task: "Extract structured content from each document: text, tables, images, headers, metadata. Preserve document structure and hierarchy. Flag extraction confidence scores."
+    depends_on: [format_detection]
+    timeout_seconds: 180
+
+  - id: classification
+    name: Document Classification
+    type: agent
+    agent: analyst-agent
+    task: "Classify each document by type (invoice, contract, report, correspondence, legal, technical), department relevance, sensitivity level, and action required."
+    depends_on: [content_extraction]
+    timeout_seconds: 90
+
+  - id: entity_extraction
+    name: Entity Extraction
+    type: agent
+    agent: analyst-agent
+    task: "Extract key entities from documents: names, dates, monetary amounts, addresses, contract terms, deadlines, and custom entities based on document type."
+    depends_on: [content_extraction]
+    timeout_seconds: 120
+
+  - id: sentiment_analysis
+    name: Document Sentiment
+    type: agent
+    agent: analyst-agent
+    task: "Analyze document tone and sentiment. Identify urgency indicators, compliance flags, and relationship dynamics between parties."
+    depends_on: [content_extraction]
+    timeout_seconds: 60
+
+  - id: summarization
+    name: Document Summarization
+    type: agent
+    agent: analyst-agent
+    task: "Generate concise summaries for each document. Include key points, action items, deadlines, and financial implications where applicable."
+    depends_on: [entity_extraction, classification]
+    timeout_seconds: 120
+
+  - id: validation
+    name: Extraction Validation
+    type: agent
+    agent: reviewer-agent
+    task: "Validate extracted data accuracy: cross-reference entities, verify monetary amounts, check date consistency, and flag low-confidence extractions for human review."
+    depends_on: [entity_extraction, summarization]
+    timeout_seconds: 90
+
+  - id: routing_decision
+    name: Document Routing
+    type: agent
+    agent: ops-agent
+    task: "Determine routing for each document based on classification, urgency, and required actions. Map to appropriate workflows, queues, or human reviewers."
+    depends_on: [classification, validation]
+    timeout_seconds: 60
+
+  - id: output_generation
+    name: Output Generation
+    type: transform
+    transform:
+      template: |
+        # Document Processing Results
+        
+        **Total Processed:** {{document_intake.document_count}}
+        **Mode:** {{inputs.processing_mode}}
+        
+        ## Summary by Classification
+        {% for class in classification.summary %}
+        - **{{class.type}}**: {{class.count}} documents
+        {% endfor %}
+        
+        ## Processing Details
+        {% for doc in document_intake.documents %}
+        ### {{doc.filename}}
+        - **Type:** {{classification[doc.id].type}}
+        - **Confidence:** {{classification[doc.id].confidence}}
+        - **Entities Found:** {{entity_extraction[doc.id].entity_count}}
+        - **Sentiment:** {{sentiment_analysis[doc.id].sentiment}}
+        - **Summary:** {{summarization[doc.id].summary}}
+        - **Route:** {{routing_decision[doc.id].destination}}
+        {% endfor %}
+    depends_on: [routing_decision, validation]
+    timeout_seconds: 30
+
+  - id: quality_metrics
+    name: Quality Metrics
+    type: agent
+    agent: analyst-agent
+    task: "Calculate processing quality metrics: extraction accuracy, classification precision, entity recall, and overall pipeline performance. Identify improvement opportunities."
+    depends_on: [output_generation]
+    timeout_seconds: 60
+
+on_failure:
+  - notify:
+      channel: "#document-processing"
+      message: "Document processing failed at {{failed_step}}: {{error}}"
+  - fallback:
+      action: queue_for_manual_review
+      priority: medium

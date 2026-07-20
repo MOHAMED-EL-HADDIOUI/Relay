@@ -1,0 +1,80 @@
+name: code_review
+version: "1.0"
+description: Automated code review pipeline with security and quality checks
+author: Relay Team
+tags:
+  - code-review
+  - security
+  - quality
+inputs:
+  code:
+    type: string
+    description: Code to review
+    required: true
+  language:
+    type: string
+    description: Programming language
+    default: python
+timeout:
+  step: 180
+  workflow: 900
+steps:
+  - id: static_analysis
+    name: Static Analysis
+    type: agent
+    agent_type: coder
+    task: "Perform static code analysis and identify issues"
+    timeout: 60
+
+  - id: security_scan
+    name: Security Scan
+    type: agent
+    agent_type: coder
+    task: "Scan for security vulnerabilities and potential exploits"
+    timeout: 90
+
+  - id: quality_review
+    name: Quality Review
+    type: agent
+    agent_type: reviewer
+    task: "Review code quality, readability, and maintainability"
+    dependencies:
+      - static_analysis
+    timeout: 60
+
+  - id: performance_check
+    name: Performance Check
+    type: agent
+    agent_type: analyst
+    task: "Analyze performance implications and suggest optimizations"
+    dependencies:
+      - static_analysis
+    timeout: 60
+
+  - id: documentation_check
+    name: Documentation Check
+    type: agent
+    agent_type: reviewer
+    task: "Review documentation coverage and quality"
+    dependencies:
+      - static_analysis
+    timeout: 60
+
+  - id: summary
+    name: Review Summary
+    type: transform
+    transform:
+      template: |
+        Code Review Summary:
+        - Static Analysis: Complete
+        - Security Scan: Complete
+        - Quality Review: Complete
+        - Performance Check: Complete
+        - Documentation: Complete
+    dependencies:
+      - security_scan
+      - quality_review
+      - performance_check
+      - documentation_check
+outputs:
+  review_summary: summary.output

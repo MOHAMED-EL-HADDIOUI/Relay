@@ -1,0 +1,164 @@
+site_name: Relay Documentation
+site_url: https://relay.dev
+site_description: Enterprise-grade AI agent orchestration platform
+site_author: Relay Team
+
+repo_name: relay/relay
+repo_url: https://github.com/relay/relay
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+  icon:
+    repo: fontawesome/brands/github
+  logo: assets/logo.png
+  favicon: assets/favicon.ico
+
+plugins:
+  - search
+  - minify:
+      minify_html: true
+  - awesome-pages:
+      meta: true
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [..]
+          options:
+            show_source: true
+            show_root_heading: true
+            show_root_full_path: false
+            show_category_heading: true
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            members_order: source
+            docstring_style: google
+            merge_init_into_class: true
+            show_signature_annotations: true
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.details
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Quickstart: getting-started/quickstart.md
+    - Installation: getting-started/installation.md
+    - Configuration: getting-started/configuration.md
+    - First Agent: getting-started/first-agent.md
+  - Concepts:
+    - Architecture: concepts/architecture.md
+    - Agents: concepts/agents.md
+    - Workflows: concepts/workflows.md
+    - Memory: concepts/memory.md
+    - Tools: concepts/tools.md
+    - Plugins: concepts/plugins.md
+  - Guides:
+    - Agent Development: guides/agent-development.md
+    - Workflow Authoring: guides/workflow-authoring.md
+    - Plugin Development: guides/plugin-development.md
+    - SSO Integration: guides/sso-integration.md
+    - Monitoring & Metrics: guides/monitoring.md
+    - CLI Usage: guides/cli-usage.md
+  - API Reference:
+    - Overview: api/overview.md
+    - Authentication: api/authentication.md
+    - Agents: api/agents.md
+    - Workflows: api/workflows.md
+    - Control Plane: api/control-plane.md
+    - Bench: api/bench.md
+    - Stress: api/stress.md
+    - Plugins: api/plugins.md
+    - SSO: api/sso.md
+    - Metrics: api/metrics.md
+  - SDK:
+    - Python SDK: sdk/python.md
+    - TypeScript SDK: sdk/typescript.md
+  - Deployment:
+    - Docker: deployment/docker.md
+    - Kubernetes: deployment/kubernetes.md
+    - Helm: deployment/helm.md
+    - Cloud Providers: deployment/cloud.md
+    - Production Checklist: deployment/production-checklist.md
+  - Tutorials:
+    - Customer Support Agent: tutorials/customer-support.md
+    - RAG Assistant: tutorials/rag-assistant.md
+    - Research Team: tutorials/research-team.md
+    - DevOps Automation: tutorials/devops-automation.md
+    - ETL Pipeline: tutorials/etl-pipeline.md
+  - Benchmarks:
+    - Overview: benchmarks/overview.md
+    - RelayBench: benchmarks/relay-bench.md
+    - Reliability Suite: benchmarks/reliability.md
+    - Performance: benchmarks/performance.md
+  - Security:
+    - Overview: security/overview.md
+    - Authentication: security/authentication.md
+    - Authorization: security/authorization.md
+    - SSO: security/sso.md
+    - Audit Logging: security/audit.md
+  - Contributing:
+    - Guide: contributing/guide.md
+    - Code of Conduct: contributing/code-of-conduct.md
+    - Governance: contributing/governance.md
+  - Changelog: changelog.md
+
+extra:
+  version:
+    provider: mike
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/relay/relay
+    - icon: fontawesome/brands/discord
+      link: https://discord.gg/relay
+    - icon: fontawesome/brands/twitter
+      link: https://twitter.com/relayplatform
+
+copyright: Copyright &copy; 2024-2025 Relay Platform

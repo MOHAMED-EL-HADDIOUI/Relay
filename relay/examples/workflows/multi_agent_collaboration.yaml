@@ -1,0 +1,89 @@
+name: multi_agent_collaboration
+description: Multiple agents collaborating on a complex research task
+version: "1.0"
+author: relay-team
+tags: [multi-agent, research, collaboration]
+
+inputs:
+  topic:
+    type: string
+    description: Research topic
+  depth:
+    type: string
+    description: Research depth (quick, standard, deep)
+    default: standard
+
+agents:
+  researcher:
+    type: researcher
+    capabilities: [web_search, data_analysis, citation]
+  writer:
+    type: writer
+    capabilities: [academic_writing, formatting]
+  reviewer:
+    type: reviewer
+    capabilities: [fact_checking, quality_review]
+
+steps:
+  - id: plan
+    name: Research Planning
+    type: agent
+    agent: researcher
+    task: "Create a detailed research plan for: {{inputs.topic}}. Include key questions, sources to check, and timeline."
+    timeout_seconds: 120
+
+  - id: gather
+    name: Information Gathering
+    type: agent
+    agent: researcher
+    task: "Execute the research plan. Gather comprehensive information from multiple sources. Take detailed notes."
+    depends_on: [plan]
+    timeout_seconds: 600
+
+  - id: analyze
+    name: Analysis
+    type: agent
+    agent: researcher
+    task: "Analyze the gathered information. Identify key findings, patterns, and insights. Organize by theme."
+    depends_on: [gather]
+    timeout_seconds: 300
+
+  - id: draft
+    name: Draft Report
+    type: agent
+    agent: writer
+    task: "Write a comprehensive research report based on the analysis. Include executive summary, findings, and recommendations."
+    depends_on: [analyze]
+    timeout_seconds: 480
+
+  - id: review
+    name: Quality Review
+    type: agent
+    agent: reviewer
+    task: "Review the draft report for accuracy, completeness, and quality. Provide specific feedback."
+    depends_on: [draft]
+    timeout_seconds: 180
+
+  - id: revise
+    name: Revision
+    type: agent
+    agent: writer
+    task: "Revise the report based on reviewer feedback. Ensure all issues are addressed."
+    depends_on: [review]
+    timeout_seconds: 300
+
+  - id: finalize
+    name: Final Polish
+    type: agent
+    agent: writer
+    task: "Final polish and formatting of the research report."
+    depends_on: [revise]
+    timeout_seconds: 120
+
+max_iterations: 3
+timeout_seconds: 2400
+
+on_failure:
+  - notify:
+      channel: alerts
+      message: "Research collaboration failed at {{failed_step}}"

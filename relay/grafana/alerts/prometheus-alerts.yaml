@@ -1,0 +1,122 @@
+groups:
+  - name: relay_alerts
+    rules:
+      # High error rate
+      - alert: RelayHighErrorRate
+        expr: rate(relay_http_requests_total{status_code=~"5.."}[5m]) / rate(relay_http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Relay high HTTP error rate"
+          description: "Error rate is {{ $value | humanizePercentage }} (threshold: 5%)"
+
+      # High latency
+      - alert: RelayHighLatency
+        expr: histogram_quantile(0.95, rate(relay_http_request_duration_seconds_bucket[5m])) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Relay high P95 latency"
+          description: "P95 latency is {{ $value }}s (threshold: 2s)"
+
+      # Agent failures
+      - alert: RelayAgentFailures
+        expr: rate(relay_agent_tasks_total{status="failed"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Relay agent task failures"
+          description: "Agent failure rate is {{ $value }}/sec"
+
+      # Workflow failures
+      - alert: RelayWorkflowFailures
+        expr: rate(relay_workflows_total{status="failed"}[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Relay workflow failures"
+          description: "Workflow failure rate is {{ $value }}/sec"
+
+      # LLM errors
+      - alert: RelayLLMErrors
+        expr: rate(relay_llm_calls_total{status="error"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Relay LLM provider errors"
+          description: "LLM error rate is {{ $value }}/sec"
+
+      # High LLM cost
+      - alert: RelayHighLLMCost
+        expr: rate(relay_llm_cost_usd_total[1h]) > 10.0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Relay high LLM cost"
+          description: "LLM cost rate is ${{ $value }}/hour (threshold: $10/hr)"
+
+      # Queue depth
+      - alert: RelayQueueDepthHigh
+        expr: relay_queue_depth > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Relay queue depth high"
+          description: "Queue {{ $labels.queue_name }} depth is {{ $value }}"
+
+      # Rate limit rejections
+      - alert: RelayHighRateLimitRejections
+        expr: rate(relay_rate_limit_rejections_total[5m]) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Relay high rate limit rejections"
+          description: "Rate limit rejection rate is {{ $value }}/sec"
+
+      # Circuit breaker open
+      - alert: RelayCircuitBreakerOpen
+        expr: relay_circuit_breaker_state == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Relay circuit breaker open"
+          description: "Circuit breaker {{ $labels.name }} is OPEN"
+
+      # Service down
+      - alert: RelayServiceDown
+        expr: up{job="relay"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Relay service down"
+          description: "Relay instance {{ $labels.instance }} is down"
+
+      # Memory usage
+      - alert: RelayHighMemoryUsage
+        expr: process_resident_memory_bytes / 1024 / 1024 > 1024
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Relay high memory usage"
+          description: "Memory usage is {{ $value | humanize1024 }}B"
+
+      # Deployment failures
+      - alert: RelayDeploymentFailures
+        expr: rate(relay_deployments_total{status="failed"}[5m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Relay deployment failures"
+          description: "Deployment failure rate is {{ $value }}/sec"

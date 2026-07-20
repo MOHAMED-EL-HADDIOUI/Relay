@@ -1,0 +1,22 @@
+name: postgres-memory
+version: 1.0.0
+type: memory
+author:
+  name: Relay Team
+  company: Relay
+description: PostgreSQL memory backend with pgvector
+permissions:
+  - database.read
+  - database.write
+  - memory.read
+  - memory.write
+requirements:
+  relay:
+    minimum: "3.0"
+config:
+  required:
+    - DATABASE_URL
+tags:
+  - postgresql
+  - memory
+  - vector

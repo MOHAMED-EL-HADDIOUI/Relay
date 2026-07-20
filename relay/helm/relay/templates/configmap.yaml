@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "relay.fullname" . }}-config
+  labels:
+    {{- include "relay.labels" . | nindent 4 }}
+data:
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  LOG_FORMAT: {{ .Values.config.logFormat | quote }}
+  METRICS_ENABLED: {{ .Values.config.metricsEnabled | quote }}
+  {{- if .Values.rateLimiting.enabled }}
+  RATE_LIMIT_ENABLED: "true"
+  RATE_LIMIT_RPM: {{ .Values.rateLimiting.defaultRequestsPerMinute | quote }}
+  RATE_LIMIT_RPH: {{ .Values.rateLimiting.defaultRequestsPerHour | quote }}
+  RATE_LIMIT_RPD: {{ .Values.rateLimiting.defaultRequestsPerDay | quote }}
+  {{- end }}
+  {{- if .Values.sso.enabled }}
+  SSO_ENABLED: "true"
+  {{- if .Values.sso.oidc.enabled }}
+  OIDC_ENABLED: "true"
+  OIDC_PROVIDER: {{ .Values.sso.oidc.provider | quote }}
+  OIDC_CLIENT_ID: {{ .Values.sso.oidc.clientId | quote }}
+  OIDC_ISSUER: {{ .Values.sso.oidc.issuer | quote }}
+  {{- end }}
+  {{- end }}

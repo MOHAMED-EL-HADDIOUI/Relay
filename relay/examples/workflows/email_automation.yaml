@@ -1,0 +1,190 @@
+name: email_automation
+version: "1.0"
+description: Email automation pipeline: monitoring, classification, drafting, sending, and tracking
+author: Relay Team
+tags:
+  - email
+  - automation
+  - communication
+  - outreach
+  - tracking
+inputs:
+  inbox_folders:
+    type: array
+    description: Email folders to monitor
+    default: ["inbox", "support@company.com"]
+  auto_reply:
+    type: boolean
+    description: Enable automatic replies for routine emails
+    default: true
+  batch_size:
+    type: integer
+    description: Number of emails to process per batch
+    default: 25
+  rate_limit_per_hour:
+    type: integer
+    description: Maximum outbound emails per hour
+    default: 50
+  priority_senders:
+    type: array
+    description: Email addresses requiring immediate attention
+    default: []
+timeout:
+  step: 90
+  workflow: 600
+steps:
+  - id: email_monitoring
+    name: Email Monitoring
+    type: tool
+    tool: email_connector
+    config:
+      folders: "{{inputs.inbox_folders}}"
+      since: "1h"
+      include_attachments: true
+      max_size_mb: 25
+    timeout_seconds: 60
+
+  - id: spam_filtering
+    name: Spam & Security Filtering
+    type: agent
+    agent: analyst-agent
+    task: "Filter incoming emails for spam, phishing attempts, and security threats. Check sender reputation, URL safety, and attachment security. Quarantine suspicious messages."
+    depends_on: [email_monitoring]
+    timeout_seconds: 30
+
+  - id: email_classification
+    name: Email Classification
+    type: agent
+    agent: analyst-agent
+    task: "Classify each legitimate email by type (inquiry, request, complaint, newsletter, transactional, spam), priority (urgent, high, normal, low), and required action (reply, forward, archive, escalate)."
+    depends_on: [spam_filtering]
+    timeout_seconds: 60
+
+  - id: priority_sorting
+    name: Priority Sorting
+    type: agent
+    agent: analyst-agent
+    task: "Sort emails by priority considering: sender importance, content urgency indicators, SLA requirements, and business rules. Flag emails from {{inputs.priority_senders}} as immediate."
+    depends_on: [email_classification]
+    timeout_seconds: 30
+
+  - id: context_gathering
+    name: Context Gathering
+    type: agent
+    agent: analyst-agent
+    task: "For each email requiring a response, gather context: previous correspondence, customer history, relevant tickets, and knowledge base articles."
+    depends_on: [priority_sorting]
+    timeout_seconds: 90
+
+  - id: draft_generation
+    name: Response Drafting
+    type: agent
+    agent: writer-agent
+    task: "Generate professional email drafts for each message requiring a reply. Maintain brand voice, address specific questions, and include relevant information. Mark drafts requiring human review."
+    depends_on: [context_gathering]
+    timeout_seconds: 120
+
+  - id: quality_review
+    name: Draft Quality Review
+    type: agent
+    agent: reviewer-agent
+    task: "Review all generated drafts for: tone appropriateness, factual accuracy, grammar, policy compliance, and completeness. Flag any drafts that need human approval."
+    depends_on: [draft_generation]
+    timeout_seconds: 60
+
+  - id: approval_decision
+    name: Send Approval
+    type: condition
+    condition:
+      field: inputs.auto_reply
+      operator: equals
+      value: true
+    true_branch: auto_send
+    false_branch: queue_approval
+    depends_on: [quality_review]
+
+  - id: auto_send
+    name: Automated Sending
+    type: tool
+    tool: email_sender
+    config:
+      rate_limit: "{{inputs.rate_limit_per_hour}}"
+      batch_size: "{{inputs.batch_size}}"
+      track_opens: true
+      track_clicks: true
+      schedule_if_high_volume: true
+    depends_on: [approval_decision]
+    timeout_seconds: 120
+
+  - id: queue_approval
+    name: Manual Approval Queue
+    type: tool
+    tool: task_queue
+    config:
+      queue: email-approval
+      priority: based_on_email_priority
+      assign_to: email-approver
+      timeout_hours: 24
+    depends_on: [approval_decision]
+    timeout_seconds: 30
+
+  - id: tracking_setup
+    name: Engagement Tracking
+    type: tool
+    tool: analytics_tracker
+    config:
+      track_opens: true
+      track_clicks: true
+      track_replies: true
+      alert_on_bounce: true
+      alert_on_complaint: true
+    depends_on: [auto_send, queue_approval]
+    timeout_seconds: 30
+
+  - id: analytics_report
+    name: Email Analytics
+    type: agent
+    agent: analyst-agent
+    task: "Generate email performance analytics: open rates, click rates, response times, classification accuracy, and sentiment trends. Identify patterns and improvement opportunities."
+    depends_on: [tracking_setup]
+    timeout_seconds: 60
+
+  - id: daily_summary
+    name: Daily Summary
+    type: transform
+    transform:
+      template: |
+        # Email Automation Daily Summary
+        
+        **Processed:** {{email_monitoring.email_count}} emails
+        **Period:** {{email_monitoring.time_range}}
+        
+        ## Classification Breakdown
+        {% for class in email_classification.summary %}
+        - **{{class.type}}**: {{class.count}} ({{class.percentage}}%)
+        {% endfor %}
+        
+        ## Priority Distribution
+        {% for priority in priority_sorting.summary %}
+        - **{{priority.level}}**: {{priority.count}} emails
+        {% endfor %}
+        
+        ## Response Metrics
+        - Auto-replied: {{auto_send.sent_count}}
+        - Pending approval: {{queue_approval.pending_count}}
+        - Avg response time: {{analytics_report.avg_response_time}}
+        
+        ## Engagement
+        - Open rate: {{analytics_report.open_rate}}
+        - Click rate: {{analytics_report.click_rate}}
+        - Reply rate: {{analytics_report.reply_rate}}
+    depends_on: [analytics_report]
+    timeout_seconds: 30
+
+on_failure:
+  - notify:
+      channel: "#email-ops"
+      message: "Email automation failed at {{failed_step}}"
+  - fallback:
+      action: pause_auto_send
+      notify_admin: true

@@ -1,0 +1,194 @@
+name: devops_automation
+version: "1.0"
+description: DevOps automation pipeline with monitoring, alerting, incident response, and deployment coordination
+author: Relay Team
+tags:
+  - devops
+  - automation
+  - monitoring
+  - deployment
+  - infrastructure
+inputs:
+  service_name:
+    type: string
+    description: Target service name
+    required: true
+  environment:
+    type: string
+    description: Target environment (staging, production)
+    required: true
+    enum: [staging, production]
+  deployment_target:
+    type: string
+    description: Deployment target version or commit SHA
+    required: true
+  monitoring_interval:
+    type: integer
+    description: Monitoring check interval in seconds
+    default: 30
+  rollback_on_failure:
+    type: boolean
+    description: Automatically rollback on deployment failure
+    default: true
+timeout:
+  step: 300
+  workflow: 1800
+steps:
+  - id: pre_deploy_health
+    name: Pre-Deployment Health Check
+    type: tool
+    tool: health_checker
+    config:
+      service: "{{inputs.service_name}}"
+      environment: "{{inputs.environment}}"
+      checks:
+        - endpoint_availability
+        - response_time
+        - error_rate
+        - resource_utilization
+    timeout_seconds: 60
+
+  - id: infrastructure_audit
+    name: Infrastructure Audit
+    type: agent
+    agent: ops-agent
+    task: "Audit current infrastructure state for {{inputs.service_name}} in {{inputs.environment}}. Verify resource availability, network connectivity, and dependency health."
+    depends_on: [pre_deploy_health]
+    timeout_seconds: 120
+
+  - id: deployment_plan
+    name: Deployment Plan Generation
+    type: agent
+    agent: ops-agent
+    task: "Generate a safe deployment plan for {{inputs.service_name}} version {{inputs.deployment_target}}. Include rollback steps, traffic shifting strategy, and verification checkpoints."
+    depends_on: [infrastructure_audit]
+    timeout_seconds: 60
+
+  - id: deploy_canary
+    name: Canary Deployment
+    type: tool
+    tool: deployer
+    config:
+      service: "{{inputs.service_name}}"
+      version: "{{inputs.deployment_target}}"
+      environment: "{{inputs.environment}}"
+      strategy: canary
+      traffic_percentage: 5
+      increment: 10
+    depends_on: [deployment_plan]
+    timeout_seconds: 300
+
+  - id: canary_monitoring
+    name: Canary Monitoring
+    type: agent
+    agent: ops-agent
+    task: "Monitor canary deployment metrics for {{inputs.service_name}}. Track error rates, latency p50/p95/p99, throughput, and resource consumption. Compare against baseline."
+    config:
+      duration_seconds: "{{inputs.monitoring_interval}}"
+    depends_on: [deploy_canary]
+    timeout_seconds: 180
+
+  - id: go_nogo_decision
+    name: Go/No-Go Decision
+    type: condition
+    condition:
+      field: canary_monitoring.error_rate
+      operator: less_than
+      value: 0.01
+    true_branch: full_rollout
+    false_branch: rollback
+    depends_on: [canary_monitoring]
+
+  - id: full_rollout
+    name: Full Production Rollout
+    type: tool
+    tool: deployer
+    config:
+      service: "{{inputs.service_name}}"
+      version: "{{inputs.deployment_target}}"
+      environment: "{{inputs.environment}}"
+      strategy: rolling
+      batch_size: 25
+      max_unavailable: 10%
+    depends_on: [go_nogo_decision]
+    timeout_seconds: 600
+
+  - id: post_deploy_validation
+    name: Post-Deployment Validation
+    type: agent
+    agent: ops-agent
+    task: "Run comprehensive post-deployment validation: smoke tests, integration tests, synthetic user flows, and key business metric verification for {{inputs.service_name}}."
+    depends_on: [full_rollout]
+    timeout_seconds: 300
+
+  - id: monitoring_setup
+    name: Enhanced Monitoring
+    type: tool
+    tool: monitoring_config
+    config:
+      service: "{{inputs.service_name}}"
+      environment: "{{inputs.environment}}"
+      alerts:
+        - metric: error_rate
+          threshold: 0.02
+          window: 300
+        - metric: latency_p99
+          threshold: 2000
+          window: 120
+        - metric: cpu_usage
+          threshold: 80
+          window: 300
+    depends_on: [post_deploy_validation]
+    timeout_seconds: 60
+
+  - id: slack_notification
+    name: Deployment Notification
+    type: tool
+    tool: notification_service
+    config:
+      channel: "#deployments"
+      message: "Successfully deployed {{inputs.service_name}} {{inputs.deployment_target}} to {{inputs.environment}}"
+      include_metrics: true
+    depends_on: [monitoring_setup]
+    timeout_seconds: 15
+
+  - id: rollback
+    name: Emergency Rollback
+    type: tool
+    tool: deployer
+    config:
+      service: "{{inputs.service_name}}"
+      environment: "{{inputs.environment}}"
+      action: rollback
+      preserve_logs: true
+    depends_on: [go_nogo_decision]
+    timeout_seconds: 120
+    conditional:
+      branch: false_branch
+
+  - id: incident_creation
+    name: Incident Creation
+    type: agent
+    agent: ops-agent
+    task: "Create a P1 incident ticket for failed deployment of {{inputs.service_name}} in {{inputs.environment}}. Include error details, metrics, and rollback status."
+    depends_on: [rollback]
+    timeout_seconds: 30
+
+  - id: status_page_update
+    name: Status Page Update
+    type: tool
+    tool: status_page
+    config:
+      service: "{{inputs.service_name}}"
+      status: investigating
+      message: "Deployment rolled back. Investigating issues with {{inputs.service_name}}."
+    depends_on: [incident_creation]
+    timeout_seconds: 15
+
+on_failure:
+  - notify:
+      channel: "#devops-alerts"
+      message: "DevOps automation failed at {{failed_step}} for {{inputs.service_name}}"
+  - auto_rollback:
+      service: "{{inputs.service_name}}"
+      environment: "{{inputs.environment}}"

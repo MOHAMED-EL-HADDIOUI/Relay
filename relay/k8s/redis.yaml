@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: relay-redis
+spec:
+  serviceName: relay-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: relay-redis
+  template:
+    metadata:
+      labels:
+        app: relay-redis
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: redis-data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: relay-redis
+spec:
+  selector:
+    app: relay-redis
+  ports:
+  - port: 6379
+    targetPort: 6379

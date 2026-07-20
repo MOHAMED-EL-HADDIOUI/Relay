@@ -1,0 +1,59 @@
+name: data_pipeline
+description: ETL pipeline with data validation and reporting
+version: "1.0"
+author: relay-team
+tags: [data, etl, pipeline]
+
+inputs:
+  source:
+    type: string
+    description: Data source (api, database, file)
+  destination:
+    type: string
+    description: Output destination
+
+steps:
+  - id: extract
+    name: Extract Data
+    type: tool
+    tool: data_extractor
+    config:
+      source: "{{inputs.source}}"
+    timeout_seconds: 300
+
+  - id: validate
+    name: Validate Schema
+    type: tool
+    tool: schema_validator
+    config:
+      schema: strict
+    depends_on: [extract]
+
+  - id: transform
+    name: Transform Data
+    type: agent
+    agent: transformer-agent
+    task: "Clean and transform the extracted data according to business rules"
+    depends_on: [validate]
+    timeout_seconds: 600
+
+  - id: load
+    name: Load to Destination
+    type: tool
+    tool: data_loader
+    config:
+      destination: "{{inputs.destination}}"
+    depends_on: [transform]
+    timeout_seconds: 300
+
+  - id: report
+    name: Generate Report
+    type: agent
+    agent: analyst-agent
+    task: "Generate a summary report of the ETL process including record counts and data quality metrics"
+    depends_on: [load]
+
+on_failure:
+  - notify:
+      channel: alerts
+      message: "ETL pipeline failed at {{failed_step}}"

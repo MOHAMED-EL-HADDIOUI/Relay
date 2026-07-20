@@ -1,0 +1,63 @@
+name: Relay Reliability Suite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_stress:
+        description: 'Run stress tests'
+        required: false
+        default: 'true'
+        type: boolean
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-cov pytest-asyncio
+      - name: Run unit tests
+        run: python -m pytest tests/ -q --tb=line
+      - name: Run RelayBench
+        run: python -m app.bench.cli --categories planning,routing,safety --output ./bench-results --formats json
+      - name: Upload bench results
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: bench-results/
+          retention-days: 30
+
+  stress:
+    runs-on: ubuntu-latest
+    needs: tests
+    if: github.event.inputs.run_stress != 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run stress tests
+        run: python -m app.stress.cli --output ./stress-results --formats json,html
+      - name: Upload stress results
+        uses: actions/upload-artifact@v4
+        with:
+          name: stress-results
+          path: stress-results/
+          retention-days: 30
+      - name: Upload reliability report
+        uses: actions/upload-artifact@v4
+        with:
+          name: reliability-report
+          path: stress-results/*.html
+          retention-days: 30
