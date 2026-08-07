@@ -27,7 +27,39 @@ class Settings(BaseSettings):
     LOCAL_LLM_URL: str = ""
 
     # Security
+    # WARNING: the default is DEV ONLY. Set a strong value in production
+    # (env RELAY_SECRET_KEY). The server refuses to boot with the default in
+    # non-DEBUG mode rather than silently signing tokens with a known key.
     SECRET_KEY: str = "relay-dev-secret-key-change-in-production"
+
+    # Bootstrap admin credentials (used by POST /api/v1/auth/login demo path).
+    # In production set RELAY_ADMIN_USERNAME/RELAY_ADMIN_PASSWORD via env.
+    RELAY_ADMIN_USERNAME: str = "admin"
+    RELAY_ADMIN_PASSWORD: str = "admin"
+
+    # CORS. Never combine a wildcard origin list with allow_credentials=True.
+    CORS_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:4173",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:4173",
+    ]
+
+    # Trusted proxy CIDRs (e.g. your load balancer / ingress). X-Forwarded-For
+    # is only honored when the direct peer is one of these; otherwise the
+    # socket peer address is used for rate limiting.
+    TRUSTED_PROXIES: list[str] = []
+
+    # API_CLIENT_TOOL SSRF guard: private/loopback/link-local/multicast hosts
+    # are blocked unless allowlisted here or ALLOW_PRIVATE_API_ENDPOINTS=true.
+    ALLOWED_API_HOSTS: list[str] = []
+    ALLOW_PRIVATE_API_ENDPOINTS: bool = False
+
+    # Python code execution: "docker" sandboxes and fails closed when Docker is
+    # unavailable; "auto" tries Docker and logs a warning before falling back to
+    # the host (dev convenience); "local" runs unsandboxed (dev only). Defaults
+    # to "auto" so the suite passes without Docker, but set "docker" in prod.
+    CODE_EXECUTION_SANDBOX_MODE: str = "auto"
 
     # Safety
     APPROVAL_TIMEOUT_SECONDS: int = 300

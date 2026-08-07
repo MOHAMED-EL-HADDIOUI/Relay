@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.plugins.lifecycle import PluginLifecycle
@@ -10,8 +10,9 @@ from app.plugins.marketplace import PluginMarketplace
 from app.plugins.registry import PluginRegistry
 from app.plugins.security import PluginSecurity
 from app.plugins.validation import PluginValidator
+from app.security.rbac import get_current_user
 
-router = APIRouter(prefix="/api/v4/plugins", tags=["plugins"])
+router = APIRouter(prefix="/api/v4/plugins", tags=["plugins"], dependencies=[Depends(get_current_user)])
 
 _registry = PluginRegistry()
 _security = PluginSecurity()

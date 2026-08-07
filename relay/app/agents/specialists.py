@@ -95,21 +95,32 @@ class DataAgent(BaseAgent):
             allowed_tools=["database", "python_exec"],
         ))
         self._db = DatabaseTool()
-        self._executor = PythonExecTool()
 
     async def execute(self, task: str, context: dict[str, Any] | None = None) -> dict[str, Any]:
-        self.update_state(status=AgentStatus.BUSY)
-        try:
-            if any(w in task.lower() for w in ["select", "query", "sql"]):
-                result = await self._db.execute(task)
-            else:
-                code = f"import json; print(json.dumps({{'analysis': 'Analyzing: {task}'}}))"
-                result = await self._executor.execute(code)
-            self.update_state(status=AgentStatus.IDLE, tasks_completed=self.state.tasks_completed + 1)
-            return {"agent": "data", "status": "success", "data": result}
-        except Exception as e:
-            self.update_state(status=AgentStatus.ERROR, error_message=str(e))
-            return {"agent": "data", "status": "error", "error": str(e)}
+        import re
+
+        sql_ish = re.search(
+            r"\b(select|with|show|explain|describe|pragma)\b",
+            task.lower(),
+        )
+        if sql_ish:
+            self.update_state(status=AgentStatus.BUSY)
+            try:
+                result = await self._db.execute(task.strip())
+                self.update_state(status=AgentStatus.IDLE, tasks_completed=self.state.tasks_completed + 1)
+                return {"agent": "data", "status": "success", "data": result}
+            except Exception as e:
+                self.update_state(status=AgentStatus.ERROR, error_message=str(e))
+                return {"agent": "data", "status": "error", "error": str(e)}
+
+        # No analytics engine is wired into the Data agent. Do not fabricate an
+        # "analysis" string; surface the capability boundary instead.
+        self.update_state(status=AgentStatus.ERROR, error_message="analytics engine not configured")
+        return {
+            "agent": "data",
+            "status": "error",
+            "error": "Non-SQL analytics are not supported: no analytics engine is configured",
+        }
 
     async def handle_message(self, message: dict[str, Any]) -> dict[str, Any] | None:
         if message.get("type") == "SQL_REQUEST":
@@ -134,21 +145,29 @@ class DevOpsAgent(BaseAgent):
             max_cost_usd=15.0,
         ))
         self._api = APIClientTool()
-        self._executor = PythonExecTool()
 
     async def execute(self, task: str, context: dict[str, Any] | None = None) -> dict[str, Any]:
-        self.update_state(status=AgentStatus.BUSY)
-        try:
-            result = {"status": "success", "task": task, "deployed": True}
-            self.update_state(status=AgentStatus.IDLE, tasks_completed=self.state.tasks_completed + 1)
-            return {"agent": "devops", "status": "success", "data": result}
-        except Exception as e:
-            self.update_state(status=AgentStatus.ERROR, error_message=str(e))
-            return {"agent": "devops", "status": "error", "error": str(e)}
+        # No deployment/cloud provider is configured. Refuse to claim a
+        # deployment happened instead of returning a fabricated success.
+        self.update_state(
+            status=AgentStatus.ERROR,
+            error_message="no deployment provider configured",
+        )
+        return {
+            "agent": "devops",
+            "status": "error",
+            "error": "No deployment provider is configured; refusing to fabricate a deployment",
+        }
 
     async def handle_message(self, message: dict[str, Any]) -> dict[str, Any] | None:
         if message.get("type") == "DEPLOY_REQUEST":
-            return {"type": "DEPLOY_RESULT", "payload": {"status": "deployed"}}
+            return {
+                "type": "DEPLOY_RESULT",
+                "payload": {
+                    "status": "error",
+                    "reason": "No deployment provider configured",
+                },
+            }
         return None
 
 
@@ -164,24 +183,32 @@ class SecurityAgent(BaseAgent):
             ],
             allowed_tools=["python_exec", "search"],
         ))
-        self._executor = PythonExecTool()
         self._search = SearchTool()
 
     async def execute(self, task: str, context: dict[str, Any] | None = None) -> dict[str, Any]:
-        self.update_state(status=AgentStatus.BUSY)
-        try:
-            code = f"print('Security audit: {task} - No critical vulnerabilities found')"
-            result = await self._executor.execute(code)
-            self.update_state(status=AgentStatus.IDLE, tasks_completed=self.state.tasks_completed + 1)
-            return {"agent": "security", "status": "success", "data": result}
-        except Exception as e:
-            self.update_state(status=AgentStatus.ERROR, error_message=str(e))
-            return {"agent": "security", "status": "error", "error": str(e)}
+        # No vulnerability scanner is wired into this agent. Do not print a
+        # made-up "no critical vulnerabilities" verdict.
+        self.update_state(
+            status=AgentStatus.ERROR,
+            error_message="security scanner not configured",
+        )
+        return {
+            "agent": "security",
+            "status": "error",
+            "error": "No security scanner is configured; refusing to fabricate an audit verdict",
+        }
 
     async def handle_message(self, message: dict[str, Any]) -> dict[str, Any] | None:
         if message.get("type") == "AUDIT_REQUEST":
             target = message.get("payload", {}).get("target", "")
-            return {"type": "AUDIT_RESULT", "payload": {"target": target, "findings": []}}
+            return {
+                "type": "AUDIT_RESULT",
+                "payload": {
+                    "target": target,
+                    "status": "error",
+                    "reason": "No security scanner configured; no audit performed",
+                },
+            }
         return None
 
 

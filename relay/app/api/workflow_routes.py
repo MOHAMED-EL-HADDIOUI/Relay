@@ -2,14 +2,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.security.rbac import get_current_user
 from app.workflows.executor import WorkflowExecutor
 from app.workflows.parser import WorkflowParseError, WorkflowParser
 from app.workflows.registry import WorkflowRegistry
 
-router = APIRouter(prefix="/api/v3/workflows", tags=["workflows"])
+router = APIRouter(prefix="/api/v3/workflows", tags=["workflows"], dependencies=[Depends(get_current_user)])
 
 _parser = WorkflowParser()
 _registry = WorkflowRegistry()

@@ -103,6 +103,13 @@ def _init_v3_agents() -> None:
 async def lifespan(app: FastAPI):
     logger.info("relay.startup", version=settings.APP_VERSION)
 
+    # Refuse to sign tokens with the well-known development secret in production.
+    if not settings.DEBUG and settings.SECRET_KEY == "relay-dev-secret-key-change-in-production":
+        raise RuntimeError(
+            "Refusing to start: SECRET_KEY is the known development default. "
+            "Set RELAY_SECRET_KEY to a strong random value before starting."
+        )
+
     # v2 init
     await executor.initialize()
     init_routes_v2(executor)
@@ -110,7 +117,8 @@ async def lifespan(app: FastAPI):
     # v3 init
     _init_v3_agents()
     message_bus.register_agent("collaboration-engine")
-    CollaborationEngine(
+    global collaboration
+    collaboration = CollaborationEngine(
         supervisor=supervisor,
         registry=registry,
         message_bus=message_bus,
@@ -154,7 +162,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

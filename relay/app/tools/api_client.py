@@ -1,14 +1,68 @@
 from __future__ import annotations
 
+import ipaddress
+import socket
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
+from app.config import get_settings
 from app.models.schemas import ToolType
 
 
+def _resolve_host(host: str) -> list[str]:
+    """Resolve a hostname to IP strings (does DNS lookup)."""
+    try:
+        return [info[4][0] for info in socket.getaddrinfo(host, None)][:5]
+    except Exception:
+        return [host]
+
+
+def _host_is_allowed(endpoint: str) -> bool:
+    """SSRF guard: block private/loopback/link-local/multicast destinations."""
+    settings = get_settings()
+    try:
+        parts = urlsplit(endpoint)
+    except ValueError:
+        return False
+    if parts.scheme not in ("http", "https"):
+        return False
+    host = parts.hostname or ""
+    if not host:
+        return False
+
+    if host in settings.ALLOWED_API_HOSTS:
+        return True
+
+    ips: list[str] = []
+    try:
+        ip = ipaddress.ip_address(host)
+        ips = [str(ip)]
+    except ValueError:
+        # Hostname -> resolve, but always reject bare "localhost"/".local".
+        lowered = host.lower()
+        if lowered in ("localhost",) or lowered.endswith(".localhost") or lowered.endswith(".local"):
+            return settings.ALLOW_PRIVATE_API_ENDPOINTS or host in settings.ALLOWED_API_HOSTS
+        ips = _resolve_host(host)
+
+    if not ips:
+        return False
+
+    for raw in ips:
+        try:
+            ip_obj = ipaddress.ip_address(raw)
+        except ValueError:
+            return False
+        if getattr(ip_obj, "is_private", False) or getattr(ip_obj, "is_loopback", False) \
+                or getattr(ip_obj, "is_link_local", False) or getattr(ip_obj, "is_multicast", False) \
+                or getattr(ip_obj, "is_reserved", False) or getattr(ip_obj, "is_unspecified", False):
+            return False
+    return True
+
+
 class APIClientTool:
-    """Internal/external API call tool."""
+    """Internal/external API call tool with SSRF protection."""
 
     tool_type = ToolType.API_CLIENT
 
@@ -22,16 +76,23 @@ class APIClientTool:
                       method: str = "GET") -> dict:
         """Call an API endpoint. Supports GET, POST, PUT, DELETE."""
         try:
+            if method.upper() not in ("GET", "POST", "PUT", "DELETE"):
+                return {"status": "error", "error": f"Unsupported method: {method}"}
+
+            if not _host_is_allowed(endpoint):
+                return {
+                    "status": "error",
+                    "error": "Blocked by SSRF guard: only allowlisted public http(s) endpoints are permitted",
+                }
+
             if method.upper() == "GET":
                 resp = await self._client.get(endpoint)
             elif method.upper() == "POST":
                 resp = await self._client.post(endpoint, json=payload)
             elif method.upper() == "PUT":
                 resp = await self._client.put(endpoint, json=payload)
-            elif method.upper() == "DELETE":
-                resp = await self._client.delete(endpoint)
             else:
-                return {"status": "error", "error": f"Unsupported method: {method}"}
+                resp = await self._client.delete(endpoint)
 
             return {
                 "status": "success",

@@ -67,9 +67,34 @@ class VectorMemory:
             """)
 
     def _generate_embedding(self, text: str) -> list[float]:
-        np.random.seed(hash(text) % (2**31))
-        vec = np.random.randn(self._dimension).astype(np.float32)
-        return (vec / np.linalg.norm(vec)).tolist()
+        """Deterministic, content-aware embedding via hashed character n-grams.
+
+        No random component and no external model dependency: identical (or
+        lexically similar) text yields similar unit vectors, so cosine search
+        in ``search()`` ranks genuinely related memories.
+        """
+        vec = np.zeros(self._dimension, dtype=np.float32)
+        normalized = " ".join(text.lower().split())
+        if not normalized:
+            return vec.tolist()
+
+        grams: list[str] = []
+        for n in (2, 3, 4):
+            if len(normalized) < n:
+                continue
+            for i in range(len(normalized) - n + 1):
+                grams.append(normalized[i:i + n])
+
+        for gram in grams:
+            digest = hashlib.sha256(gram.encode()).digest()
+            idx = int.from_bytes(digest[:4], "big") % self._dimension
+            sign = 1.0 if digest[4] % 2 == 0 else -1.0
+            vec[idx] += sign
+
+        norm = float(np.linalg.norm(vec))
+        if norm > 0:
+            vec = vec / norm
+        return vec.tolist()
 
     def _content_hash(self, content: str) -> str:
         return hashlib.sha256(content.encode()).hexdigest()

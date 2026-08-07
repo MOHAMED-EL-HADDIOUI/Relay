@@ -75,11 +75,24 @@ async def test_data_agent_execute_sql():
 
 
 @pytest.mark.asyncio
-async def test_data_agent_execute_analytics():
+async def test_data_agent_execute_analytics_unsupported():
     agent = DataAgent()
     result = await agent.execute("analyze the data trends")
     assert result["agent"] == "data"
-    assert result["status"] == "success"
+    assert result["status"] == "error"
+    assert "analytics" in result["error"]
+
+    agent2 = DataAgent()
+    agent2._db = MagicMock()
+    agent2._db.execute = AsyncMock(return_value={"status": "success", "data": []})
+    result2 = await agent2.execute("trend analysis")
+    assert result2["status"] == "error"
+
+    agent3 = DataAgent()
+    agent3._db = MagicMock()
+    agent3._db.execute = AsyncMock(return_value={"status": "success", "data": []})
+    result3 = await agent3.execute("SELECT COUNT(*) FROM users")
+    assert result3["status"] == "success"
 
 
 @pytest.mark.asyncio
@@ -101,13 +114,12 @@ async def test_data_agent_handle_unknown():
 
 
 @pytest.mark.asyncio
-async def test_devops_agent_execute():
+async def test_devops_agent_execute_no_provider():
     agent = DevOpsAgent()
     result = await agent.execute("deploy to production")
     assert result["agent"] == "devops"
-    assert result["status"] == "success"
-    assert result["data"]["deployed"] is True
-    assert agent.state.tasks_completed == 1
+    assert result["status"] == "error"
+    assert "provider" in result["error"]
 
 
 @pytest.mark.asyncio
@@ -127,12 +139,12 @@ async def test_devops_agent_handle_unknown():
 
 
 @pytest.mark.asyncio
-async def test_security_agent_execute():
+async def test_security_agent_execute_no_scanner():
     agent = SecurityAgent()
     result = await agent.execute("audit the codebase")
     assert result["agent"] == "security"
-    assert result["status"] == "success"
-    assert agent.state.tasks_completed == 1
+    assert result["status"] == "error"
+    assert "scanner" in result["error"]
 
 
 @pytest.mark.asyncio
@@ -143,6 +155,7 @@ async def test_security_agent_handle_audit():
     assert result is not None
     assert result["type"] == "AUDIT_RESULT"
     assert result["payload"]["target"] == "/src"
+    assert result["payload"]["status"] == "error"
 
 
 @pytest.mark.asyncio

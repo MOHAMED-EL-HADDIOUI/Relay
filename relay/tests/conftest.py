@@ -6,6 +6,9 @@ import pytest
 # Disable rate limiting for all tests
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 
+# Non-default signing key so the dev-secret fail-fast guard stays active in CI
+os.environ["SECRET_KEY"] = "test-secret-key-for-tests-with-32+bytes-length"
+
 from app.agent.planner import PlannerAgent
 from app.agent.router import ToolRouter
 from app.agent.state_machine import StateMachine

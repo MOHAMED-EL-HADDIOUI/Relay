@@ -1,9 +1,5 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-
-interface ApiResponse<T> {
-  data: T;
-  error?: string;
-}
+const API_TOKEN = process.env.NEXT_PUBLIC_API_TOKEN || "";
 
 async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${endpoint}`;
@@ -11,6 +7,7 @@ async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> 
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...(API_TOKEN ? { Authorization: `Bearer ${API_TOKEN}` } : {}),
       ...options?.headers,
     },
   });
@@ -23,8 +20,14 @@ async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> 
 }
 
 // ── Root / Health ─────────────────────────────────────────────────────────────
+export interface SystemStatus {
+  status: string;
+  version: string;
+  modules: Record<string, boolean>;
+}
+
 export async function getStatus() {
-  return fetchApi<{ service: string; version: string; status: string; modules: Record<string, string> }>("/");
+  return fetchApi<SystemStatus>("/api/v3/health");
 }
 
 export async function getHealth() {
@@ -33,11 +36,18 @@ export async function getHealth() {
 
 // ── Agents ────────────────────────────────────────────────────────────────────
 export async function getAgents() {
-  return fetchApi<{ agents: any[] }>("/api/v3/agents");
+  return fetchApi<any[]>("/api/v3/agents");
 }
 
-export async function getAgentFleet() {
-  return fetchApi<{ fleet: any[]; total: number }>("/api/v3/agents/fleet");
+export interface FleetOverview {
+  total: number;
+  by_type: Record<string, number>;
+  by_status: Record<string, number>;
+  supervisor_agents: number;
+}
+
+export async function getFleetOverview() {
+  return fetchApi<FleetOverview>("/api/v3/agents/fleet");
 }
 
 // ── Workflows ─────────────────────────────────────────────────────────────────
@@ -58,21 +68,21 @@ export async function runWorkflow(name: string, inputs?: Record<string, any>) {
 
 // ── Governance ────────────────────────────────────────────────────────────────
 export async function getPolicies() {
-  return fetchApi<{ policies: any[] }>("/api/v3/governance/policies");
+  return fetchApi<{ global: any[]; policies: Record<string, any> }>("/api/v3/policies");
 }
 
 export async function getBudgets() {
-  return fetchApi<{ budgets: any[] }>("/api/v3/governance/budgets");
+  return fetchApi<{ daily_usage: Record<string, any>; monthly_usage: Record<string, any> }>("/api/v3/budgets");
 }
 
 // ── Secrets ───────────────────────────────────────────────────────────────────
 export async function getSecrets() {
-  return fetchApi<{ secrets: any[] }>("/api/v3/secrets");
+  return fetchApi<string[]>("/api/v3/secrets");
 }
 
 // ── Approvals ─────────────────────────────────────────────────────────────────
 export async function getApprovals() {
-  return fetchApi<{ pending: any[] }>("/api/v3/safety/approvals");
+  return fetchApi<any[]>("/api/v1/approvals");
 }
 
 // ── Metrics ───────────────────────────────────────────────────────────────────
@@ -121,8 +131,18 @@ export async function getUsers() {
 }
 
 // ── Bench ─────────────────────────────────────────────────────────────────────
+export interface BenchScores {
+  latest_scores?: {
+    run_id: string;
+    overall_accuracy: number;
+    avg_score: number;
+    per_category: Record<string, number>;
+  } | null;
+  runs: number;
+}
+
 export async function getBenchScores() {
-  return fetchApi<{ latest_scores: Record<string, number>; trend: string }>("/api/v3/bench/scores");
+  return fetchApi<BenchScores>("/api/v3/bench/scores");
 }
 
 export async function getBenchRuns() {
@@ -130,8 +150,18 @@ export async function getBenchRuns() {
 }
 
 // ── Stress / Reliability ──────────────────────────────────────────────────────
+export interface StressScores {
+  latest_score?: {
+    overall_score: number;
+    grade: string;
+    breakdown: Record<string, number>;
+  } | null;
+  run_id?: string;
+  runs: number;
+}
+
 export async function getStressScores() {
-  return fetchApi<{ latest_score: Record<string, any>; trend: string }>("/api/v3/stress/scores");
+  return fetchApi<StressScores>("/api/v3/stress/scores");
 }
 
 export async function getStressRuns() {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getStatus, getAgentFleet, getWorkflows, getBenchScores, getStressScores } from "@/lib/api";
+import { getAgents, getBenchScores, getFleetOverview, getStatus, getStressScores, getWorkflows } from "@/lib/api";
 
 interface MetricCard {
   title: string;
@@ -55,9 +55,10 @@ function MetricCard({ title, value, change, trend, loading, error }: MetricCard)
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
     running: "bg-green-100 text-green-800",
-    online: "bg-green-100 text-green-800",
-    completed: "bg-green-100 text-green-800",
     healthy: "bg-green-100 text-green-800",
+    online: "bg-green-100 text-green-800",
+    registered: "bg-blue-100 text-blue-800",
+    busy: "bg-yellow-100 text-yellow-800",
     failed: "bg-red-100 text-red-800",
     offline: "bg-gray-100 text-gray-800",
     pending: "bg-yellow-100 text-yellow-800",
@@ -79,27 +80,30 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [systemStatus, setSystemStatus] = useState<any>(null);
-  const [fleet, setFleet] = useState<any[]>([]);
+  const [agents, setAgents] = useState<any[]>([]);
+  const [fleetOverview, setFleetOverview] = useState<any>(null);
   const [workflows, setWorkflows] = useState<any[]>([]);
-  const [benchScores, setBenchScores] = useState<Record<string, number>>({});
-  const [stressScore, setStressScore] = useState<number | null>(null);
+  const [benchScores, setBenchScores] = useState<any>(null);
+  const [stressScore, setStressScore] = useState<any>(null);
 
   useEffect(() => {
     async function fetchData() {
       try {
-        const [statusRes, fleetRes, wfRes, benchRes, stressRes] = await Promise.allSettled([
+        const [statusRes, fleetRes, agentsRes, wfRes, benchRes, stressRes] = await Promise.allSettled([
           getStatus(),
-          getAgentFleet(),
+          getFleetOverview(),
+          getAgents(),
           getWorkflows(),
           getBenchScores(),
           getStressScores(),
         ]);
 
         if (statusRes.status === "fulfilled") setSystemStatus(statusRes.value);
-        if (fleetRes.status === "fulfilled") setFleet(fleetRes.value.fleet || []);
+        if (fleetRes.status === "fulfilled") setFleetOverview(fleetRes.value);
+        if (agentsRes.status === "fulfilled") setAgents(agentsRes.value || []);
         if (wfRes.status === "fulfilled") setWorkflows(wfRes.value.workflows || []);
-        if (benchRes.status === "fulfilled") setBenchScores(benchRes.value.latest_scores || {});
-        if (stressRes.status === "fulfilled") setStressScore(stressRes.value.latest_score?.overall || null);
+        if (benchRes.status === "fulfilled") setBenchScores(benchRes.value.latest_scores || null);
+        if (stressRes.status === "fulfilled") setStressScore(stressRes.value.latest_score || null);
       } catch (e) {
         setError("Failed to load dashboard data");
       } finally {
@@ -111,20 +115,28 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, []);
 
+  const onlineCount = agents.filter((a) => a.status === "online" || a.status === "registered").length;
+
   const metrics: MetricCard[] = [
     {
       title: "System Status",
       value: systemStatus?.status || "--",
       change: systemStatus?.version ? `v${systemStatus.version}` : undefined,
-      trend: systemStatus?.status === "running" ? "up" : undefined,
+      trend: systemStatus?.status === "healthy" || systemStatus?.status === "running" ? "up" : undefined,
       loading,
       error: !!error,
     },
     {
-      title: "Active Agents",
-      value: fleet.length || 0,
-      change: fleet.length > 0 ? `${fleet.filter((a) => a.status === "online").length} online` : undefined,
-      trend: fleet.length > 0 ? "up" : undefined,
+      title: "Registered Agents",
+      value: fleetOverview?.total ?? agents.length ?? 0,
+      change: fleetOverview?.supervisor_agents ? `${fleetOverview.supervisor_agents} supervisor(s)` : undefined,
+      trend: fleetOverview?.total > 0 ? "up" : undefined,
+      loading,
+      error: !!error,
+    },
+    {
+      title: "Agents Online",
+      value: onlineCount || 0,
       loading,
       error: !!error,
     },
@@ -136,17 +148,21 @@ export default function DashboardPage() {
     },
     {
       title: "Reliability Score",
-      value: stressScore !== null ? `${stressScore}/100` : "--",
-      change: stressScore !== null ? (stressScore >= 90 ? "Grade A" : "Grade B") : undefined,
-      trend: stressScore !== null && stressScore >= 90 ? "up" : undefined,
+      value: stressScore?.overall_score !== undefined ? `${stressScore.overall_score}/100` : "--",
+      change: stressScore?.grade ? `Grade ${stressScore.grade}` : undefined,
+      trend: stressScore?.overall_score !== undefined && stressScore.overall_score >= 80 ? "up" : undefined,
       loading,
       error: !!error,
     },
   ];
 
+  const benchEntries = benchScores?.per_category
+    ? Object.entries(benchScores.per_category)
+    : [];
+
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
         {metrics.map((metric, i) => (
           <MetricCard key={i} {...metric} />
         ))}
@@ -164,7 +180,7 @@ export default function DashboardPage() {
                   <div key={i} className="h-10 bg-gray-100 rounded animate-pulse"></div>
                 ))}
               </div>
-            ) : fleet.length === 0 ? (
+            ) : agents.length === 0 ? (
               <p className="text-gray-500 text-sm">No agents registered</p>
             ) : (
               <table className="w-full">
@@ -173,18 +189,16 @@ export default function DashboardPage() {
                     <th className="pb-3">Name</th>
                     <th className="pb-3">Type</th>
                     <th className="pb-3">Status</th>
-                    <th className="pb-3 text-right">Tasks</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {fleet.map((agent) => (
-                    <tr key={agent.name} className="border-t border-gray-100">
+                  {agents.map((agent) => (
+                    <tr key={agent.agent_id} className="border-t border-gray-100">
                       <td className="py-3 text-sm font-medium text-gray-900">{agent.name}</td>
                       <td className="py-3 text-sm text-gray-500">{agent.agent_type}</td>
                       <td className="py-3">
-                        <StatusBadge status={agent.status || "online"} />
+                        <StatusBadge status={agent.status || "registered"} />
                       </td>
-                      <td className="py-3 text-sm text-gray-500 text-right">{agent.tasks_completed || 0}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -241,39 +255,37 @@ export default function DashboardPage() {
                 <div key={i} className="h-6 bg-gray-100 rounded animate-pulse"></div>
               ))}
             </div>
-          ) : Object.keys(benchScores).length === 0 ? (
-            <p className="text-gray-500 text-sm">No benchmark data</p>
+          ) : !benchScores ? (
+            <p className="text-gray-500 text-sm">No benchmark runs recorded</p>
           ) : (
-            <div className="space-y-2">
-              {Object.entries(benchScores).map(([key, value]) => (
-                <div key={key} className="flex justify-between text-sm">
-                  <span className="text-gray-600 capitalize">{key.replace(/_/g, " ")}</span>
-                  <span className="font-medium">{value}%</span>
+            <div className="space-y-3">
+              {benchScores.overall_accuracy !== undefined && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">Overall accuracy</span>
+                  <span className="font-medium">{Math.round(benchScores.overall_accuracy * 100)}%</span>
                 </div>
-              ))}
+              )}
+              {benchScores.avg_score !== undefined && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">Average score</span>
+                  <span className="font-medium">{benchScores.avg_score.toFixed(2)}</span>
+                </div>
+              )}
+              {benchEntries.length > 0 && (
+                <>
+                  <div className="pt-2 border-t border-gray-100">
+                    <p className="text-xs text-gray-500 mb-2">Per category</p>
+                    {benchEntries.map(([key, value]) => (
+                      <div key={key} className="flex justify-between text-sm">
+                        <span className="text-gray-600 capitalize">{key.replace(/_/g, " ")}</span>
+                        <span className="font-medium">{Math.round((value as number) * 100)}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
-        </div>
-
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">Quick Actions</h3>
-          <div className="space-y-2">
-            <a href="/agents" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">
-              Manage Agents
-            </a>
-            <a href="/workflows" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">
-              View Workflows
-            </a>
-            <a href="/budgets" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">
-              Budget & Usage
-            </a>
-            <a href="/policies" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">
-              Policies
-            </a>
-            <a href="/secrets" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg">
-              Secrets
-            </a>
-          </div>
         </div>
 
         <div className="bg-white rounded-lg border border-gray-200 p-6">
@@ -288,18 +300,62 @@ export default function DashboardPage() {
               <StatusBadge status={systemStatus?.status || "unknown"} />
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-600">API Docs</span>
-              <a href="/docs" className="text-relay-600 hover:underline" target="_blank">
-                Swagger UI
-              </a>
+              <span className="text-gray-600">Registered agents</span>
+              <span className="font-medium">{fleetOverview?.total ?? 0}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-600">Metrics</span>
-              <a href="/metrics" className="text-relay-600 hover:underline" target="_blank">
-                Prometheus
-              </a>
+              <span className="text-gray-600">Supervisors</span>
+              <span className="font-medium">{fleetOverview?.supervisor_agents ?? 0}</span>
             </div>
+            {fleetOverview?.by_type && Object.keys(fleetOverview.by_type).length > 0 && (
+              <div className="pt-2 border-t border-gray-100">
+                {Object.entries(fleetOverview.by_type).map(([type, count]) => (
+                  <div key={type} className="flex justify-between">
+                    <span className="text-gray-600 capitalize">{type}</span>
+                    <span className="font-medium">{count as number}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+        </div>
+
+        <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <h3 className="text-lg font-semibold text-gray-800 mb-4">Stress / Reliability</h3>
+          {loading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-6 bg-gray-100 rounded animate-pulse"></div>
+              ))}
+            </div>
+          ) : !stressScore ? (
+            <p className="text-gray-500 text-sm">No stress runs recorded</p>
+          ) : (
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Overall</span>
+                <span className="font-medium">
+                  {stressScore.overall_score !== undefined ? `${stressScore.overall_score}/100` : "--"}
+                </span>
+              </div>
+              {stressScore.grade && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Grade</span>
+                  <span className="font-medium">{stressScore.grade}</span>
+                </div>
+              )}
+              {stressScore.breakdown && Object.keys(stressScore.breakdown).length > 0 && (
+                <div className="pt-2 border-t border-gray-100">
+                  {Object.entries(stressScore.breakdown).map(([key, value]) => (
+                    <div key={key} className="flex justify-between">
+                      <span className="text-gray-600 capitalize">{key.replace(/_/g, " ")}</span>
+                      <span className="font-medium">{value as number}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

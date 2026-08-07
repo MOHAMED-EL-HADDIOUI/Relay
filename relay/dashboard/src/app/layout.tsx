@@ -24,27 +24,6 @@ export default function RootLayout({
               <a href="/" className="flex items-center px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
                 Dashboard
               </a>
-              <a href="/agents" className="flex items-center px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
-                Agents
-              </a>
-              <a href="/workflows" className="flex items-center px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
-                Workflows
-              </a>
-              <a href="/budgets" className="flex items-center px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
-                Budgets
-              </a>
-              <a href="/policies" className="flex items-center px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
-                Policies
-              </a>
-              <a href="/secrets" className="flex items-center px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
-                Secrets
-              </a>
-              <a href="/approvals" className="flex items-center px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
-                Approvals
-              </a>
-              <a href="/audit" className="flex items-center px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
-                Audit Log
-              </a>
             </nav>
             <div className="p-4 border-t border-gray-200">
               <div className="flex items-center space-x-3">
@@ -63,9 +42,9 @@ export default function RootLayout({
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-gray-800">Dashboard</h2>
                 <div className="flex items-center space-x-4">
-                  <span className="text-sm text-gray-500">v3.0.0</span>
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                </div>
+                <span className="text-sm text-gray-500">Relay Platform</span>
+                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+              </div>
               </div>
             </header>
             <div className="p-6">{children}</div>

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import time
 from collections.abc import Callable
 from typing import Any
@@ -24,7 +25,31 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._limiter = limiter or RateLimiter()
         self._key_func = key_func or self._default_key
         self._skip_paths = skip_paths or ["/health", "/docs", "/openapi.json", "/metrics"]
-        self._enabled = get_settings().RATE_LIMIT_ENABLED
+        settings = get_settings()
+        self._enabled = settings.RATE_LIMIT_ENABLED
+        self._trusted_proxies = [
+            ipaddress.ip_network(cidr) for cidr in settings.TRUSTED_PROXIES
+        ]
+
+    @staticmethod
+    def _peer_is_trusted(peer: str | None, trusted: list[ipaddress.IPv4Network | ipaddress.IPv6Network]) -> bool:
+        if not peer:
+            return False
+        try:
+            peer_ip = ipaddress.ip_address(peer)
+        except ValueError:
+            return False
+        return any(peer_ip in net for net in trusted)
+
+    def _client_key(self, request: Request) -> str:
+        """Resolve the client identity, honoring X-Forwarded-For only when the
+        direct peer is a trusted proxy (prevents spoofing around rate limits)."""
+        peer = request.client.host if request.client else None
+        if self._peer_is_trusted(peer, self._trusted_proxies):
+            forwarded = request.headers.get("X-Forwarded-For")
+            if forwarded:
+                return forwarded.split(",")[0].strip()
+        return peer or "unknown"
 
     @staticmethod
     def _default_key(request: Request) -> str:
@@ -46,7 +71,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if any(path.startswith(skip) for skip in self._skip_paths):
             return await call_next(request)
 
-        client_key = self._key_func(request)
+        client_key = (
+            self._client_key(request)
+            if self._key_func is self._default_key
+            else self._key_func(request)
+        )
         api_key = request.headers.get("X-API-Key", "")
         if api_key:
             client_key = f"apikey:{api_key[:16]}"

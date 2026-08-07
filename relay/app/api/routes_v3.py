@@ -4,7 +4,8 @@ import uuid
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
 from app.agents.base import AgentType
@@ -20,13 +21,26 @@ from app.reliability.circuit_breaker import CircuitBreakerRegistry
 from app.reliability.idempotency import IdempotencyGuard
 from app.secrets.manager import SecretsManager
 from app.security.auth import AuthManager
-from app.security.rbac import Permission, require_permission
+from app.security.rbac import Permission, get_current_user, require_permission, security
 from app.simulation.runner import SimulationRunner
 from app.simulation.scenarios import DEFAULT_SCENARIOS, ExpectedBehavior, Scenario
 
 logger = structlog.get_logger("relay.api.v3")
 
-router = APIRouter()
+_PUBLIC_PATH_ENDINGS = ("/health", "/metrics")
+
+
+async def _require_authentication(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
+    x_api_key: str | None = None,
+) -> None:
+    if request.url.path.endswith(_PUBLIC_PATH_ENDINGS):
+        return
+    await get_current_user(credentials, x_api_key)
+
+
+router = APIRouter(dependencies=[Depends(_require_authentication)])
 
 # --- Singleton instances (initialized at startup) ---
 _supervisor: SupervisorAgent | None = None

@@ -158,8 +158,19 @@ class WorkflowExecutor:
 
         try:
             if step.approval_required:
-                logger.info("step_awaiting_approval", step_id=step.id)
-                await asyncio.sleep(0.01)
+                # Do not silently auto-approve: if no approval decision has been
+                # wired in (e.g. via a registered approval handler), the step
+                # must not proceed as if a human approved it.
+                if "approval" not in self._step_handlers:
+                    raise RuntimeError(
+                        f"Step '{step.id}' requires approval but no approval handler is registered"
+                    )
+                decision = await self._step_handlers["approval"](context)
+                if not decision.get("approved"):
+                    raise RuntimeError(
+                        f"Step '{step.id}' was not approved: {decision.get('reason', 'no reason given')}"
+                    )
+                logger.info("step_approved", step_id=step.id, approved_by=decision.get("approved_by"))
 
             if step.type == StepType.AGENT:
                 output = await self._execute_agent_step(step, run, context)
@@ -170,7 +181,21 @@ class WorkflowExecutor:
             elif step.type == StepType.TRANSFORM:
                 output = await self._execute_transform_step(step, run, context)
             elif step.type == StepType.APPROVAL:
-                output = {"approved": True, "approved_by": "system"}
+                # An approval step is only satisfied by a real decision, never
+                # by a system auto-approve.
+                if "approval" not in self._step_handlers:
+                    raise RuntimeError(
+                        f"Approval step '{step.id}' requires a registered approval handler"
+                    )
+                decision = await self._step_handlers["approval"](context)
+                if not decision.get("approved"):
+                    raise RuntimeError(
+                        f"Approval step '{step.id}' was not approved: {decision.get('reason', 'no reason given')}"
+                    )
+                output = {
+                    "approved": True,
+                    "approved_by": decision.get("approved_by"),
+                }
             elif step.type == StepType.LOOP:
                 output = await self._execute_loop_step(step, run, context)
             else:
@@ -224,7 +249,15 @@ class WorkflowExecutor:
         if handler:
             return await handler(agent_input)
 
-        return {"task": task, "status": "simulated", "agent_type": step.agent_type}
+        # Honest fallback: without a collaboration engine or a registered agent
+        # handler nothing actually ran. Mark the step as skipped rather than
+        # claiming a simulated execution.
+        return {
+            "task": task,
+            "status": "skipped",
+            "agent_type": step.agent_type,
+            "reason": "No agent handler or collaboration engine available",
+        }
 
     async def _execute_parallel_step(
         self,

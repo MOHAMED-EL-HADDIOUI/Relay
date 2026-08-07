@@ -45,7 +45,7 @@ class MultiAgentMessageBus(BenchmarkScenario):
         from app.messaging.protocol import AgentMessage, MessageBus
         bus = MessageBus()
         msg = AgentMessage(sender="bench", receiver="target", payload={"content": "hello"})
-        bus.send(msg)
+        await bus.send(msg)
         stats = bus.stats
         return {"published": True, "stats": stats}
 

@@ -69,7 +69,13 @@ class DockerSandbox:
             }
 
         except FileNotFoundError:
-            return await self._fallback_execute(code)
+            # Fail closed: never silently execute untrusted code on the host.
+            return {
+                "status": "error",
+                "error": "Docker sandbox unavailable (docker binary not found); execution refused. "
+                         "Run the API in an environment with Docker, or use the explicit "
+                         "`_fallback_execute` only for development.",
+            }
         except Exception as e:
             return {"status": "error", "error": str(e)}
         finally:

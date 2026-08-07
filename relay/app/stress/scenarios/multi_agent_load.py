@@ -40,7 +40,7 @@ class MultiAgentLoadScenario(StressScenario):
                         receiver=agents[j + 1],
                         payload={"workflow": wf_id, "task": f"step-{j}"},
                     )
-                    bus.send(msg)
+                    await bus.send(msg)
                     message_count += 1
 
                 for agent in agents:
@@ -49,7 +49,7 @@ class MultiAgentLoadScenario(StressScenario):
                         receiver="supervisor",
                         payload={"workflow": wf_id, "status": "completed"},
                     )
-                    bus.send(msg)
+                    await bus.send(msg)
                     message_count += 1
 
                 latency = (time.time() - start) * 1000

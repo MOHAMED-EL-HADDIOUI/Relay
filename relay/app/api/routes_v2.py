@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.agent.executor_v2 import AgentExecutorV2
 from app.agent.router import ToolRouter
+from app.config import get_settings
 from app.models.schemas import (
     ApprovalDecision,
     MemoryEntry,
@@ -31,8 +32,15 @@ def init_routes_v2(exec: AgentExecutorV2) -> None:
 
 @router.post("/auth/login")
 async def login(username: str, password: str) -> dict:
-    # In production, query DB. Here mock for demo.
-    if username == "admin" and password == "admin":
+    # Bootstrap admin from settings; in production set RELAY_ADMIN_USERNAME /
+    # RELAY_ADMIN_PASSWORD via env instead of the development defaults.
+    import secrets
+
+    settings = get_settings()
+    if (
+        secrets.compare_digest(username, settings.RELAY_ADMIN_USERNAME)
+        and secrets.compare_digest(password, settings.RELAY_ADMIN_PASSWORD)
+    ):
         tokens = auth_manager.create_tokens("admin-001", "ADMIN")
         return {"access_token": tokens.access_token, "refresh_token": tokens.refresh_token, "expires_in": tokens.expires_in}
     raise HTTPException(status_code=401, detail="Invalid credentials")
