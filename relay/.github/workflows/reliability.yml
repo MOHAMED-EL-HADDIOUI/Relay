@@ -17,8 +17,8 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
       - name: Install dependencies
@@ -30,7 +30,7 @@ jobs:
       - name: Run RelayBench
         run: python -m app.bench.cli --categories planning,routing,safety --output ./bench-results --formats json
       - name: Upload bench results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: bench-results
           path: bench-results/
@@ -41,8 +41,8 @@ jobs:
     needs: tests
     if: github.event.inputs.run_stress != 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
       - name: Install dependencies
@@ -50,13 +50,13 @@ jobs:
       - name: Run stress tests
         run: python -m app.stress.cli --output ./stress-results --formats json,html
       - name: Upload stress results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: stress-results
           path: stress-results/
           retention-days: 30
       - name: Upload reliability report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: reliability-report
           path: stress-results/*.html

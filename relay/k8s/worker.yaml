@@ -17,9 +17,16 @@ spec:
         app: relay
         component: worker
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
       containers:
       - name: relay-worker
         image: relay:latest
+        securityContext:
+          allowPrivilegeEscalation: false
         command: ["python", "-m", "app.runtime.worker"]
         env:
         - name: REDIS_URL

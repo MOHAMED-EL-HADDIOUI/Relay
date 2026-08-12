@@ -25,7 +25,9 @@ class VectorMemory:
 
     async def connect(self) -> None:
         self._pool = await asyncpg.create_pool(
-            settings.DATABASE_URL, min_size=2, max_size=settings.DATABASE_POOL_SIZE,
+            settings.DATABASE_URL,
+            min_size=2,
+            max_size=settings.DATABASE_POOL_SIZE,
         )
         await self._init_db()
 
@@ -34,10 +36,13 @@ class VectorMemory:
             await self._pool.close()
 
     async def _init_db(self) -> None:
+        if not isinstance(self._dimension, int) or not 16 <= self._dimension <= 16000:
+            raise ValueError("embedding dimension must be an int in [16, 16000]")
         async with self._pool.acquire() as conn:
             await conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
             await register_vector(conn)
-            await conn.execute(f"""
+            await conn.execute(  # nosemgrep: formatted-sql-query, asyncpg-sqli, sqlalchemy-execute-raw-query -- DDL cannot be parameterized; dimension is a validated int constant
+                f"""
                 CREATE TABLE IF NOT EXISTS memories (
                     id TEXT PRIMARY KEY,
                     category TEXT NOT NULL,
@@ -83,7 +88,7 @@ class VectorMemory:
             if len(normalized) < n:
                 continue
             for i in range(len(normalized) - n + 1):
-                grams.append(normalized[i:i + n])
+                grams.append(normalized[i : i + n])
 
         for gram in grams:
             digest = hashlib.sha256(gram.encode()).digest()
@@ -122,6 +127,7 @@ class VectorMemory:
         expires_at = None
         if expires_in_seconds:
             from datetime import timedelta
+
             expires_at = datetime.utcnow() + timedelta(seconds=expires_in_seconds)
 
         async with self._pool.acquire() as conn:
@@ -130,19 +136,25 @@ class VectorMemory:
                    (id, category, content, content_hash, embedding, metadata,
                     importance_score, expires_at, source_task_id, created_at)
                    VALUES ($1, $2, $3, $4, $5::vector, $6, $7, $8, $9, NOW())""",
-                entry_id, category, content, content_hash,
-                str(embedding), json.dumps(metadata or {}),
-                importance_score, expires_at, source_task_id,
+                entry_id,
+                category,
+                content,
+                content_hash,
+                str(embedding),
+                json.dumps(metadata or {}),
+                importance_score,
+                expires_at,
+                source_task_id,
             )
 
         return MemoryEntry(
-            id=entry_id, content=content, embedding=embedding,
+            id=entry_id,
+            content=content,
+            embedding=embedding,
             metadata=metadata or {},
         )
 
-    async def search(
-        self, query: str, k: int = 5, category: str | None = None
-    ) -> list[SearchResult]:
+    async def search(self, query: str, k: int = 5, category: str | None = None) -> list[SearchResult]:
         if not self._pool:
             await self.connect()
 
@@ -157,7 +169,9 @@ class VectorMemory:
                        WHERE category = $3 AND (expires_at IS NULL OR expires_at > NOW())
                        ORDER BY embedding <=> $1::vector
                        LIMIT $2""",
-                    str(query_embedding), k, category,
+                    str(query_embedding),
+                    k,
+                    category,
                 )
             else:
                 rows = await conn.fetch(
@@ -167,17 +181,20 @@ class VectorMemory:
                        WHERE expires_at IS NULL OR expires_at > NOW()
                        ORDER BY embedding <=> $1::vector
                        LIMIT $2""",
-                    str(query_embedding), k,
+                    str(query_embedding),
+                    k,
                 )
 
         results = []
         for row in rows:
             boosted_score = float(row["similarity"]) * (1 + row["importance_score"] * 0.1)
-            results.append(SearchResult(
-                content=row["content"],
-                score=min(boosted_score, 1.0),
-                metadata=row["metadata"],
-            ))
+            results.append(
+                SearchResult(
+                    content=row["content"],
+                    score=min(boosted_score, 1.0),
+                    metadata=row["metadata"],
+                )
+            )
 
         return sorted(results, key=lambda r: -r.score)
 
@@ -190,7 +207,8 @@ class VectorMemory:
         if not row:
             return None
         return MemoryEntry(
-            id=row["id"], content=row["content"],
+            id=row["id"],
+            content=row["content"],
             metadata=row["metadata"],
         )
 
@@ -204,11 +222,10 @@ class VectorMemory:
     async def compress_memories(self, memory_ids: list[str], summary: str) -> MemoryEntry:
         for mid in memory_ids:
             async with self._pool.acquire() as conn:
-                await conn.execute(
-                    "UPDATE memories SET is_compressed = TRUE WHERE id = $1", mid
-                )
+                await conn.execute("UPDATE memories SET is_compressed = TRUE WHERE id = $1", mid)
         return await self.store(
-            content=summary, category="episodic",
+            content=summary,
+            category="episodic",
             metadata={"type": "compressed", "source_ids": memory_ids},
             importance_score=0.8,
         )
@@ -217,9 +234,7 @@ class VectorMemory:
         if not self._pool:
             await self.connect()
         async with self._pool.acquire() as conn:
-            result = await conn.execute(
-                "DELETE FROM memories WHERE expires_at IS NOT NULL AND expires_at < NOW()"
-            )
+            result = await conn.execute("DELETE FROM memories WHERE expires_at IS NOT NULL AND expires_at < NOW()")
         return int(result.split()[-1]) if result else 0
 
     async def delete(self, entry_id: str) -> bool:
@@ -240,4 +255,3 @@ class VectorMemory:
         if not row:
             return None
         return MemoryEntry(id=row["id"], content=row["content"], metadata=row["metadata"])
-

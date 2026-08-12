@@ -13,9 +13,16 @@ spec:
       labels:
         app: relay-postgres
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
       containers:
       - name: postgres
         image: pgvector/pgvector:pg16
+        securityContext:
+          allowPrivilegeEscalation: false
         ports:
         - containerPort: 5432
         env:

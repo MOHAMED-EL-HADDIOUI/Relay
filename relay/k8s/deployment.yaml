@@ -17,9 +17,16 @@ spec:
         app: relay
         component: api
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
       containers:
       - name: relay-api
         image: relay:latest
+        securityContext:
+          allowPrivilegeEscalation: false
         ports:
         - containerPort: 8000
         env:
