@@ -26,6 +26,7 @@ def bus_with_agents(bus):
 
 # === AgentInbox ===
 
+
 def test_inbox_put_and_get():
     inbox = AgentInbox("test")
     msg = AgentMessage(sender="s", receiver="test", message_type=MessageType.STATUS_UPDATE)
@@ -78,6 +79,7 @@ def test_inbox_full():
 
 # === MessageBus ===
 
+
 def test_bus_register_agent(bus):
     inbox = bus.register_agent("agent-1")
     assert inbox is not None
@@ -91,7 +93,9 @@ def test_bus_unregister_agent(bus):
 
 
 def test_bus_send(bus_with_agents):
-    msg = AgentMessage(sender="agent-a", receiver="agent-b", message_type=MessageType.STATUS_UPDATE, payload={"key": "val"})
+    msg = AgentMessage(
+        sender="agent-a", receiver="agent-b", message_type=MessageType.STATUS_UPDATE, payload={"key": "val"}
+    )
     delivered = asyncio.run(bus_with_agents.send(msg))
     assert delivered is True
     assert msg.delivered is True
@@ -165,16 +169,15 @@ def test_bus_request_reply(bus_with_agents):
         message_type=MessageType.TASK_ASSIGN,
         payload={"task": "do something"},
     )
-    reply = asyncio.run(
-        bus_with_agents.request(msg, timeout=2.0)
-    )
+    reply = asyncio.run(bus_with_agents.request(msg, timeout=2.0))
     assert reply is not None
     assert reply.payload["status"] == "ok"
 
 
 def test_bus_message_priority():
     msg = AgentMessage(
-        sender="s", receiver="r",
+        sender="s",
+        receiver="r",
         message_type=MessageType.STATUS_UPDATE,
         priority=MessagePriority.HIGH,
     )
@@ -183,7 +186,8 @@ def test_bus_message_priority():
 
 def test_bus_message_ttl():
     msg = AgentMessage(
-        sender="s", receiver="r",
+        sender="s",
+        receiver="r",
         message_type=MessageType.STATUS_UPDATE,
         ttl_seconds=600,
     )

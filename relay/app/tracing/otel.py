@@ -18,10 +18,12 @@ settings = get_settings()
 
 
 def setup_telemetry(app=None) -> None:
-    resource = Resource.create({
-        SERVICE_NAME: "relay",
-        "service.version": settings.APP_VERSION,
-    })
+    resource = Resource.create(
+        {
+            SERVICE_NAME: "relay",
+            "service.version": settings.APP_VERSION,
+        }
+    )
 
     # Tracing
     trace_exporter = OTLPSpanExporter(endpoint="localhost:4317", insecure=True)

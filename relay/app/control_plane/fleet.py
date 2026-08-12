@@ -46,11 +46,17 @@ class AgentInstance:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "deployment_id": self.deployment_id, "name": self.name,
-            "status": self.status.value, "version": self.version,
-            "restart_count": self.restart_count, "tasks_completed": self.tasks_completed,
-            "tasks_failed": self.tasks_failed, "memory_usage_mb": self.memory_usage_mb,
-            "cpu_usage_pct": self.cpu_usage_pct, "error": self.error,
+            "id": self.id,
+            "deployment_id": self.deployment_id,
+            "name": self.name,
+            "status": self.status.value,
+            "version": self.version,
+            "restart_count": self.restart_count,
+            "tasks_completed": self.tasks_completed,
+            "tasks_failed": self.tasks_failed,
+            "memory_usage_mb": self.memory_usage_mb,
+            "cpu_usage_pct": self.cpu_usage_pct,
+            "error": self.error,
         }
 
 
@@ -103,8 +109,11 @@ class FleetManager:
         offline = sum(1 for a in agents if a.status == AgentStatus.OFFLINE)
         errors = sum(1 for a in agents if a.status == AgentStatus.ERROR)
         return {
-            "total": total, "running": running, "idle": idle,
-            "offline": offline, "errors": errors,
+            "total": total,
+            "running": running,
+            "idle": idle,
+            "offline": offline,
+            "errors": errors,
             "total_tasks": sum(a.tasks_completed for a in agents),
             "total_messages": sum(a.messages_sent + a.messages_received for a in agents),
         }

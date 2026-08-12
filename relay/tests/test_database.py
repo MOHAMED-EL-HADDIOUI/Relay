@@ -1,4 +1,3 @@
-
 import pytest
 
 from app.tools.database import DatabaseTool

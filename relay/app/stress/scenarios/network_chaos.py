@@ -17,6 +17,7 @@ class NetworkChaosScenario(StressScenario):
 
     async def execute(self, context: dict[str, Any]) -> StressResult:
         from app.stress.metrics import MetricsCollector
+
         metrics = MetricsCollector()
         metrics.start()
 
@@ -43,7 +44,7 @@ class NetworkChaosScenario(StressScenario):
                     break
                 except (TimeoutError, ConnectionError):
                     retries += 1
-                    await asyncio.sleep(0.01 * (2 ** retries))
+                    await asyncio.sleep(0.01 * (2**retries))
                     if retries >= max_retries:
                         metrics.record_failure()
 

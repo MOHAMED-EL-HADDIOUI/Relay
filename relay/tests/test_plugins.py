@@ -1,4 +1,3 @@
-
 import pytest
 
 from app.plugins.base import (
@@ -21,6 +20,7 @@ from app.plugins.security import PluginSecurity
 from app.plugins.validation import PluginValidator
 
 # === Base Plugin Tests ===
+
 
 def test_plugin_type_enum():
     assert PluginType.AGENT.value == "agent"
@@ -67,8 +67,10 @@ def test_plugin_to_dict():
 class DummyAgent(AgentPlugin):
     def meta(self):
         return PluginMeta(name="agent", version="1.0.0", plugin_type=PluginType.AGENT)
+
     async def execute(self, task, context=None):
         return {"status": "success"}
+
     async def handle_message(self, message):
         pass
 
@@ -76,35 +78,55 @@ class DummyAgent(AgentPlugin):
 class DummyTool(ToolPlugin):
     def meta(self):
         return PluginMeta(name="tool", version="1.0.0", plugin_type=PluginType.TOOL)
+
     @property
-    def tool_name(self): return "dummy"
+    def tool_name(self):
+        return "dummy"
+
     @property
-    def tool_description(self): return "A dummy tool"
-    async def execute(self, **kwargs): return {"result": "ok"}
+    def tool_description(self):
+        return "A dummy tool"
+
+    async def execute(self, **kwargs):
+        return {"result": "ok"}
 
 
 class DummyMemory(MemoryPlugin):
     def meta(self):
         return PluginMeta(name="mem", version="1.0.0", plugin_type=PluginType.MEMORY)
-    async def store(self, content, **kwargs): return {"id": "1"}
-    async def search(self, query, k=5, **kwargs): return []
-    async def delete(self, entry_id): return True
+
+    async def store(self, content, **kwargs):
+        return {"id": "1"}
+
+    async def search(self, query, k=5, **kwargs):
+        return []
+
+    async def delete(self, entry_id):
+        return True
 
 
 class DummyEvaluator(EvaluatorPlugin):
     def meta(self):
         return PluginMeta(name="eval", version="1.0.0", plugin_type=PluginType.EVALUATOR)
+
     @property
-    def evaluator_name(self): return "test_eval"
-    async def evaluate(self, result, context): return {"score": 1.0}
+    def evaluator_name(self):
+        return "test_eval"
+
+    async def evaluate(self, result, context):
+        return {"score": 1.0}
 
 
 class DummyPolicy(PolicyPlugin):
     def meta(self):
         return PluginMeta(name="pol", version="1.0.0", plugin_type=PluginType.POLICY)
+
     @property
-    def policy_name(self): return "test_policy"
-    async def validate(self, action, context): return True
+    def policy_name(self):
+        return "test_policy"
+
+    async def validate(self, action, context):
+        return True
 
 
 @pytest.mark.asyncio
@@ -156,6 +178,7 @@ async def test_plugin_lifecycle_hooks():
 
 # === Manifest Tests ===
 
+
 def test_manifest_defaults():
     m = PluginManifest()
     assert m.name == ""
@@ -165,15 +188,17 @@ def test_manifest_defaults():
 
 
 def test_manifest_from_dict():
-    m = PluginManifest.from_dict({
-        "name": "test-plugin",
-        "version": "1.0.0",
-        "type": "tool",
-        "author": {"name": "Test", "company": "Corp"},
-        "description": "A test plugin",
-        "permissions": ["api.internal"],
-        "tags": ["test"],
-    })
+    m = PluginManifest.from_dict(
+        {
+            "name": "test-plugin",
+            "version": "1.0.0",
+            "type": "tool",
+            "author": {"name": "Test", "company": "Corp"},
+            "description": "A test plugin",
+            "permissions": ["api.internal"],
+            "tags": ["test"],
+        }
+    )
     assert m.name == "test-plugin"
     assert m.version == "1.0.0"
     assert m.plugin_type == PluginType.TOOL
@@ -220,12 +245,14 @@ def test_manifest_author():
 
 # === Registry Tests ===
 
+
 def test_registry_register():
     r = PluginRegistry()
     p = DummyPlugin()
     p.plugin_id = "test@1.0.0"
-    record = PluginRecord(plugin_id="test@1.0.0", name="test", version="1.0.0",
-                          plugin_type=PluginType.TOOL, state=PluginState.INSTALLED)
+    record = PluginRecord(
+        plugin_id="test@1.0.0", name="test", version="1.0.0", plugin_type=PluginType.TOOL, state=PluginState.INSTALLED
+    )
     r.register(p, record)
     assert r.get("test@1.0.0") is not None
     assert r.get_instance("test@1.0.0") is p
@@ -233,8 +260,9 @@ def test_registry_register():
 
 def test_registry_unregister():
     r = PluginRegistry()
-    record = PluginRecord(plugin_id="t@1", name="t", version="1.0.0",
-                          plugin_type=PluginType.TOOL, state=PluginState.INSTALLED)
+    record = PluginRecord(
+        plugin_id="t@1", name="t", version="1.0.0", plugin_type=PluginType.TOOL, state=PluginState.INSTALLED
+    )
     r.register(DummyPlugin(), record)
     assert r.unregister("t@1") is True
     assert r.get("t@1") is None
@@ -242,10 +270,18 @@ def test_registry_unregister():
 
 def test_registry_list_all():
     r = PluginRegistry()
-    r.register(DummyPlugin(), PluginRecord(plugin_id="a@1", name="a", version="1.0.0",
-                                           plugin_type=PluginType.TOOL, state=PluginState.INSTALLED))
-    r.register(DummyAgent(), PluginRecord(plugin_id="b@1", name="b", version="1.0.0",
-                                          plugin_type=PluginType.AGENT, state=PluginState.ENABLED))
+    r.register(
+        DummyPlugin(),
+        PluginRecord(
+            plugin_id="a@1", name="a", version="1.0.0", plugin_type=PluginType.TOOL, state=PluginState.INSTALLED
+        ),
+    )
+    r.register(
+        DummyAgent(),
+        PluginRecord(
+            plugin_id="b@1", name="b", version="1.0.0", plugin_type=PluginType.AGENT, state=PluginState.ENABLED
+        ),
+    )
     assert len(r.list_all()) == 2
     assert len(r.list_all(plugin_type=PluginType.TOOL)) == 1
     assert len(r.list_all(state=PluginState.ENABLED)) == 1
@@ -253,16 +289,24 @@ def test_registry_list_all():
 
 def test_registry_update_state():
     r = PluginRegistry()
-    r.register(DummyPlugin(), PluginRecord(plugin_id="t@1", name="t", version="1.0.0",
-                                           plugin_type=PluginType.TOOL, state=PluginState.INSTALLED))
+    r.register(
+        DummyPlugin(),
+        PluginRecord(
+            plugin_id="t@1", name="t", version="1.0.0", plugin_type=PluginType.TOOL, state=PluginState.INSTALLED
+        ),
+    )
     assert r.update_state("t@1", PluginState.ENABLED) is True
     assert r.get("t@1").state == PluginState.ENABLED
 
 
 def test_registry_set_error():
     r = PluginRegistry()
-    r.register(DummyPlugin(), PluginRecord(plugin_id="t@1", name="t", version="1.0.0",
-                                           plugin_type=PluginType.TOOL, state=PluginState.INSTALLED))
+    r.register(
+        DummyPlugin(),
+        PluginRecord(
+            plugin_id="t@1", name="t", version="1.0.0", plugin_type=PluginType.TOOL, state=PluginState.INSTALLED
+        ),
+    )
     r.set_error("t@1", "something broke")
     assert r.get("t@1").state == PluginState.FAILED
     assert r.get("t@1").error == "something broke"
@@ -270,16 +314,28 @@ def test_registry_set_error():
 
 def test_registry_search():
     r = PluginRegistry()
-    r.register(DummyPlugin(), PluginRecord(plugin_id="weather@1", name="weather", version="1.0.0",
-                                           plugin_type=PluginType.TOOL, state=PluginState.INSTALLED))
+    r.register(
+        DummyPlugin(),
+        PluginRecord(
+            plugin_id="weather@1",
+            name="weather",
+            version="1.0.0",
+            plugin_type=PluginType.TOOL,
+            state=PluginState.INSTALLED,
+        ),
+    )
     results = r.search("weather")
     assert len(results) == 1
 
 
 def test_registry_events():
     r = PluginRegistry()
-    r.register(DummyPlugin(), PluginRecord(plugin_id="t@1", name="t", version="1.0.0",
-                                           plugin_type=PluginType.TOOL, state=PluginState.INSTALLED))
+    r.register(
+        DummyPlugin(),
+        PluginRecord(
+            plugin_id="t@1", name="t", version="1.0.0", plugin_type=PluginType.TOOL, state=PluginState.INSTALLED
+        ),
+    )
     events = r.get_events("t@1")
     assert len(events) == 1
     assert events[0]["event"] == "registered"
@@ -287,14 +343,19 @@ def test_registry_events():
 
 def test_registry_count():
     r = PluginRegistry()
-    r.register(DummyPlugin(), PluginRecord(plugin_id="a@1", name="a", version="1.0.0",
-                                           plugin_type=PluginType.TOOL, state=PluginState.INSTALLED))
+    r.register(
+        DummyPlugin(),
+        PluginRecord(
+            plugin_id="a@1", name="a", version="1.0.0", plugin_type=PluginType.TOOL, state=PluginState.INSTALLED
+        ),
+    )
     assert r.count() == 1
     assert r.count(PluginType.TOOL) == 1
     assert r.count(PluginType.AGENT) == 0
 
 
 # === Validation Tests ===
+
 
 def test_validator_valid_manifest():
     v = PluginValidator()
@@ -340,6 +401,7 @@ def test_validator_config():
 
 
 # === Security Tests ===
+
 
 def test_security_grant_check():
     s = PluginSecurity()
@@ -388,6 +450,7 @@ def test_security_audit_log():
 
 
 # === Lifecycle Tests ===
+
 
 @pytest.mark.asyncio
 async def test_lifecycle_install_from_class():
@@ -469,11 +532,14 @@ async def test_lifecycle_history():
 
 # === Hook Tests ===
 
+
 @pytest.mark.asyncio
 async def test_hook_register_and_execute():
     hr = HookRegistry()
+
     async def handler(ctx):
         return "hooked"
+
     hr.register("plugin-1", HookPoint.BEFORE_TASK, handler)
     results = await hr.execute(HookPoint.BEFORE_TASK, {})
     assert len(results) == 1
@@ -483,8 +549,10 @@ async def test_hook_register_and_execute():
 @pytest.mark.asyncio
 async def test_hook_unregister():
     hr = HookRegistry()
+
     async def handler(ctx):
         return "ok"
+
     hook_id = hr.register("p1", HookPoint.AFTER_TASK, handler)
     assert hr.unregister(hook_id) is True
     results = await hr.execute(HookPoint.AFTER_TASK, {})
@@ -494,7 +562,10 @@ async def test_hook_unregister():
 @pytest.mark.asyncio
 async def test_hook_unregister_all():
     hr = HookRegistry()
-    async def h(ctx): return "ok"
+
+    async def h(ctx):
+        return "ok"
+
     hr.register("p1", HookPoint.BEFORE_TASK, h)
     hr.register("p1", HookPoint.AFTER_TASK, h)
     hr.unregister_all("p1")
@@ -506,10 +577,13 @@ async def test_hook_unregister_all():
 async def test_hook_priority():
     hr = HookRegistry()
     order = []
+
     async def h1(ctx):
         order.append("first")
+
     async def h2(ctx):
         order.append("second")
+
     hr.register("p1", HookPoint.BEFORE_TASK, h1, priority=10)
     hr.register("p2", HookPoint.BEFORE_TASK, h2, priority=1)
     await hr.execute(HookPoint.BEFORE_TASK, {})
@@ -519,7 +593,10 @@ async def test_hook_priority():
 @pytest.mark.asyncio
 async def test_hook_enable_disable():
     hr = HookRegistry()
-    async def h(ctx): return "ok"
+
+    async def h(ctx):
+        return "ok"
+
     hook_id = hr.register("p1", HookPoint.BEFORE_TASK, h)
     hr.disable_hook(hook_id)
     results = await hr.execute(HookPoint.BEFORE_TASK, {})
@@ -532,8 +609,10 @@ async def test_hook_enable_disable():
 @pytest.mark.asyncio
 async def test_hook_error_handling():
     hr = HookRegistry()
+
     async def bad(ctx):
         raise RuntimeError("fail")
+
     hr.register("p1", HookPoint.BEFORE_TASK, bad)
     results = await hr.execute(HookPoint.BEFORE_TASK, {})
     assert "error" in results[0]
@@ -541,7 +620,10 @@ async def test_hook_error_handling():
 
 def test_hook_list():
     hr = HookRegistry()
-    async def h(ctx): pass
+
+    async def h(ctx):
+        pass
+
     hr.register("p1", HookPoint.BEFORE_TASK, h)
     hooks = hr.list_hooks(HookPoint.BEFORE_TASK)
     assert len(hooks) == 1
@@ -550,6 +632,7 @@ def test_hook_list():
 
 
 # === Marketplace Tests ===
+
 
 def test_marketplace_search():
     m = PluginMarketplace()
@@ -591,16 +674,14 @@ def test_marketplace_review():
 
 def test_marketplace_publish():
     m = PluginMarketplace()
-    p = MarketplacePlugin(name="new-plugin", version="1.0.0", plugin_type="tool",
-                          author="Test", description="New")
+    p = MarketplacePlugin(name="new-plugin", version="1.0.0", plugin_type="tool", author="Test", description="New")
     m.publish(p)
     assert m.get("new-plugin") is not None
 
 
 def test_marketplace_remove():
     m = PluginMarketplace()
-    m.publish(MarketplacePlugin(name="to-remove", version="1.0.0", plugin_type="tool",
-                                author="Test", description="R"))
+    m.publish(MarketplacePlugin(name="to-remove", version="1.0.0", plugin_type="tool", author="Test", description="R"))
     assert m.remove("to-remove") is True
     assert m.get("to-remove") is None
 

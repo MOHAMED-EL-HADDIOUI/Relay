@@ -14,7 +14,10 @@ def client():
 def auth_headers():
     """Get auth headers for API calls."""
     with TestClient(app) as c:
-        r = c.post("/api/v1/auth/login", params={"username": "admin", "password": "admin"})
+        r = c.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": "test-admin-password"},
+        )
         token = r.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
 
@@ -54,8 +57,8 @@ def test_route_tool(client, auth_headers):
     assert "tool" in r.json()
 
 
-def test_metrics(client):
-    r = client.get("/api/v1/metrics")
+def test_metrics(client, auth_headers):
+    r = client.get("/api/v1/metrics", headers=auth_headers)
     assert r.status_code == 200
     assert "relay_tasks_total" in r.json()
 
@@ -97,8 +100,8 @@ def test_list_tasks_empty(client, auth_headers):
     assert isinstance(r.json(), list)
 
 
-def test_metrics_structure(client):
-    r = client.get("/api/v1/metrics")
+def test_metrics_structure(client, auth_headers):
+    r = client.get("/api/v1/metrics", headers=auth_headers)
     data = r.json()
     assert isinstance(data, dict)
     assert "relay_tasks_total" in data

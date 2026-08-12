@@ -81,11 +81,13 @@ class ClaudeProvider(LLMProvider):
             if block["type"] == "text":
                 content += block["text"]
             elif block["type"] == "tool_use":
-                tool_calls.append({
-                    "id": block["id"],
-                    "name": block["name"],
-                    "arguments": block["input"],
-                })
+                tool_calls.append(
+                    {
+                        "id": block["id"],
+                        "name": block["name"],
+                        "arguments": block["input"],
+                    }
+                )
 
         usage = data.get("usage", {})
         input_tokens = usage.get("input_tokens", 0)
@@ -142,6 +144,7 @@ class ClaudeProvider(LLMProvider):
             async for line in resp.aiter_lines():
                 if line.startswith("data: "):
                     import json
+
                     event = json.loads(line[6:])
                     if event.get("type") == "content_block_delta":
                         delta = event.get("delta", {})
@@ -196,11 +199,13 @@ class ClaudeProvider(LLMProvider):
             if block["type"] == "text":
                 content += block["text"]
             elif block["type"] == "tool_use":
-                tool_calls.append({
-                    "id": block["id"],
-                    "name": block["name"],
-                    "arguments": block["input"],
-                })
+                tool_calls.append(
+                    {
+                        "id": block["id"],
+                        "name": block["name"],
+                        "arguments": block["input"],
+                    }
+                )
 
         usage = data.get("usage", {})
         input_tokens = usage.get("input_tokens", 0)
@@ -313,6 +318,7 @@ class OpenAIProvider(LLMProvider):
             async for line in resp.aiter_lines():
                 if line.startswith("data: ") and line != "data: [DONE]":
                     import json
+
                     event = json.loads(line[6:])
                     delta = event["choices"][0].get("delta", {})
                     if "content" in delta:
@@ -358,11 +364,14 @@ class OpenAIProvider(LLMProvider):
         if message.get("tool_calls"):
             for tc in message["tool_calls"]:
                 import json
-                tool_calls.append({
-                    "id": tc["id"],
-                    "name": tc["function"]["name"],
-                    "arguments": json.loads(tc["function"]["arguments"]),
-                })
+
+                tool_calls.append(
+                    {
+                        "id": tc["id"],
+                        "name": tc["function"]["name"],
+                        "arguments": json.loads(tc["function"]["arguments"]),
+                    }
+                )
 
         return LLMResponse(
             content=message.get("content", ""),

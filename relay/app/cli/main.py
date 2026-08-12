@@ -121,10 +121,10 @@ def _print_table(headers: list[str], rows: list[list[str]], title: str | None = 
     if title:
         print(title)
     print("-" * 70)
-    print("  ".join(f"{h:<{len(h)+2}}" for h in headers))
+    print("  ".join(f"{h:<{len(h) + 2}}" for h in headers))
     print("-" * 70)
     for row in rows:
-        print("  ".join(f"{cell:<{len(h)+2}}" for cell, h in zip(row, headers, strict=False)))
+        print("  ".join(f"{cell:<{len(h) + 2}}" for cell, h in zip(row, headers, strict=False)))
     print("-" * 70)
     print(f"Total: {len(rows)} rows")
 
@@ -151,7 +151,9 @@ def _parse_key_value_pairs(items: list[str] | None) -> dict[str, Any]:
 def _add_init_command(subparsers: argparse._SubParsersAction) -> None:
     init_parser = subparsers.add_parser("init", help="Initialize a new Relay project")
     init_parser.add_argument("--name", help="Project name")
-    init_parser.add_argument("--template", choices=["basic", "agent", "workflow", "full"], default="basic", help="Project template")
+    init_parser.add_argument(
+        "--template", choices=["basic", "agent", "workflow", "full"], default="basic", help="Project template"
+    )
     init_parser.add_argument("--dir", default=".", help="Directory to create project in")
 
 
@@ -187,7 +189,8 @@ def cmd_init(args: argparse.Namespace) -> None:
         "plugins_dir": "./plugins",
     }
     (project_dir / "relay.yaml").write_text(
-        __import__("yaml").dump(relay_config, default_flow_style=False, sort_keys=False)
+        __import__("yaml").dump(relay_config, default_flow_style=False, sort_keys=False),
+        encoding="utf-8",
     )
 
     # Create .env.example
@@ -211,7 +214,7 @@ REDIS_URL=redis://localhost:6379
 # Security
 SECRET_KEY=change-me-to-a-random-string
 """
-    (project_dir / ".env.example").write_text(env_content)
+    (project_dir / ".env.example").write_text(env_content, encoding="utf-8")
 
     # Create example workflow
     example_workflow = """name: hello_world
@@ -232,7 +235,7 @@ steps:
     agent: researcher
     task: "Say hello to {{inputs.name}} and provide a brief greeting."
 """
-    (project_dir / "workflows" / "hello_world.yaml").write_text(example_workflow)
+    (project_dir / "workflows" / "hello_world.yaml").write_text(example_workflow, encoding="utf-8")
 
     # Create README
     readme = f"""# {project_name}
@@ -266,7 +269,7 @@ A Relay project.
 - [API Reference](https://relay.dev/docs/api/overview)
 - [Examples](https://github.com/relay/relay/tree/main/examples)
 """
-    (project_dir / "README.md").write_text(readme)
+    (project_dir / "README.md").write_text(readme, encoding="utf-8")
 
     # Create .gitignore
     gitignore = """__pycache__/
@@ -283,7 +286,7 @@ build/
 .mypy_cache/
 .ruff_cache/
 """
-    (project_dir / ".gitignore").write_text(gitignore)
+    (project_dir / ".gitignore").write_text(gitignore, encoding="utf-8")
 
     print(f"Project '{project_name}' created successfully!")
     print("")
@@ -446,7 +449,15 @@ def cmd_agents_list(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["Name", "Type", "Status", "Tasks"],
-                [[a.get("name", ""), a.get("agent_type", ""), a.get("status", "online"), str(a.get("tasks_completed", 0))] for a in agents],
+                [
+                    [
+                        a.get("name", ""),
+                        a.get("agent_type", ""),
+                        a.get("status", "online"),
+                        str(a.get("tasks_completed", 0)),
+                    ]
+                    for a in agents
+                ],
                 f"Agent Fleet ({res.get('online', 0)} online)",
             )
     except SystemExit:
@@ -528,7 +539,15 @@ def cmd_workflows_list(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["Name", "Version", "Steps", "Tags"],
-                [[w.get("name", ""), w.get("version", ""), str(w.get("steps_count", 0)), ",".join(w.get("tags", [])[:2])] for w in workflows],
+                [
+                    [
+                        w.get("name", ""),
+                        w.get("version", ""),
+                        str(w.get("steps_count", 0)),
+                        ",".join(w.get("tags", [])[:2]),
+                    ]
+                    for w in workflows
+                ],
                 f"Workflows ({len(workflows)} total)",
             )
     except SystemExit:
@@ -562,6 +581,7 @@ def cmd_workflows_run(args: argparse.Namespace) -> None:
     variables = _parse_key_value_pairs(args.variables)
 
     import asyncio
+
     executor = WorkflowExecutor()
     run = asyncio.run(executor.execute(workflow, inputs=inputs, variables=variables))
 
@@ -697,7 +717,10 @@ def cmd_cloud_organizations(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["Name", "Plan", "Members", "Status"],
-                [[o.get("name", ""), o.get("plan", "free"), str(o.get("member_count", 0)), o.get("status", "active")] for o in orgs],
+                [
+                    [o.get("name", ""), o.get("plan", "free"), str(o.get("member_count", 0)), o.get("status", "active")]
+                    for o in orgs
+                ],
                 "Organizations",
             )
     except SystemExit:
@@ -718,7 +741,16 @@ def cmd_cloud_deployments(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["ID", "Type", "Name", "Status", "Env"],
-                [[d.get("id", "")[:8], d.get("type", ""), d.get("name", ""), d.get("status", ""), d.get("environment", "")] for d in deployments],
+                [
+                    [
+                        d.get("id", "")[:8],
+                        d.get("type", ""),
+                        d.get("name", ""),
+                        d.get("status", ""),
+                        d.get("environment", ""),
+                    ]
+                    for d in deployments
+                ],
                 f"Deployments ({len(deployments)} total)",
             )
     except SystemExit:
@@ -754,7 +786,10 @@ def cmd_cloud_users(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["Email", "Name", "Role", "Status"],
-                [[u.get("email", ""), u.get("name", ""), u.get("role", "member"), u.get("status", "active")] for u in users],
+                [
+                    [u.get("email", ""), u.get("name", ""), u.get("role", "member"), u.get("status", "active")]
+                    for u in users
+                ],
                 f"Users ({len(users)} total)",
             )
     except SystemExit:
@@ -792,7 +827,10 @@ def cmd_cloud_audit(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["Time", "Action", "User", "Resource"],
-                [[e.get("timestamp", "")[:19], e.get("action", ""), e.get("user_id", ""), e.get("resource_type", "")] for e in entries],
+                [
+                    [e.get("timestamp", "")[:19], e.get("action", ""), e.get("user_id", ""), e.get("resource_type", "")]
+                    for e in entries
+                ],
                 f"Audit Log (last {args.limit})",
             )
     except SystemExit:
@@ -859,7 +897,15 @@ def cmd_bench_runs(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["Run ID", "Score", "Duration", "Timestamp"],
-                [[r.get("run_id", "")[:8], str(r.get("overall_score", "")), f"{r.get('duration_seconds', 0):.1f}s", r.get("timestamp", "")[:19]] for r in runs],
+                [
+                    [
+                        r.get("run_id", "")[:8],
+                        str(r.get("overall_score", "")),
+                        f"{r.get('duration_seconds', 0):.1f}s",
+                        r.get("timestamp", "")[:19],
+                    ]
+                    for r in runs
+                ],
                 "Benchmark Runs",
             )
     except SystemExit:
@@ -927,7 +973,15 @@ def cmd_stress_runs(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["Run ID", "Score", "Duration", "Timestamp"],
-                [[r.get("run_id", "")[:8], str(r.get("reliability_score", "")), f"{r.get('duration_seconds', 0):.1f}s", r.get("timestamp", "")[:19]] for r in runs],
+                [
+                    [
+                        r.get("run_id", "")[:8],
+                        str(r.get("reliability_score", "")),
+                        f"{r.get('duration_seconds', 0):.1f}s",
+                        r.get("timestamp", "")[:19],
+                    ]
+                    for r in runs
+                ],
                 "Stress Runs",
             )
     except SystemExit:
@@ -1025,7 +1079,15 @@ def cmd_plugins_list(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["Name", "Version", "Status", "Type"],
-                [[p.get("name", ""), p.get("version", ""), "enabled" if p.get("enabled") else "disabled", p.get("type", "")] for p in plugins],
+                [
+                    [
+                        p.get("name", ""),
+                        p.get("version", ""),
+                        "enabled" if p.get("enabled") else "disabled",
+                        p.get("type", ""),
+                    ]
+                    for p in plugins
+                ],
                 f"Plugins ({len(plugins)} total)",
             )
     except SystemExit:
@@ -1085,7 +1147,15 @@ def cmd_sso_sessions(args: argparse.Namespace) -> None:
         else:
             _print_table(
                 ["Session ID", "Provider", "User", "Created"],
-                [[s.get("session_id", "")[:8], s.get("provider", ""), s.get("user_email", ""), s.get("created_at", "")[:19]] for s in sessions],
+                [
+                    [
+                        s.get("session_id", "")[:8],
+                        s.get("provider", ""),
+                        s.get("user_email", ""),
+                        s.get("created_at", "")[:19],
+                    ]
+                    for s in sessions
+                ],
                 f"SSO Sessions ({len(sessions)} shown)",
             )
     except SystemExit:
@@ -1204,6 +1274,9 @@ def main(argv: list[str] | None = None) -> None:
     if args.command == "doctor":
         cmd_doctor(args)
         return
+    if args.command == "deploy":
+        cmd_deploy(args)
+        return
     if args.command == "config":
         sub = getattr(args, "config_command", None)
         if sub:
@@ -1212,8 +1285,19 @@ def main(argv: list[str] | None = None) -> None:
             parser.parse_args([args.command, "--help"])
         return
 
-    # Subcommand-group commands
-    sub_command_attr = f"{args.command}_command"
+    # Subcommand-group commands; each group defines its own dest attr name.
+    subcommand_attr_by_group = {
+        "agents": "agent_command",
+        "workflows": "workflow_command",
+        "cloud": "cloud_command",
+        "bench": "bench_command",
+        "stress": "stress_command",
+        "secrets": "secret_command",
+        "policies": "policy_command",
+        "plugins": "plugin_command",
+        "sso": "sso_command",
+    }
+    sub_command_attr = subcommand_attr_by_group.get(args.command, f"{args.command}_command")
     sub_command = getattr(args, sub_command_attr, None)
 
     if not sub_command:

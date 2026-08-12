@@ -11,7 +11,8 @@ async def test_vector_memory_generate_embedding():
     vec = vm._generate_embedding("test text")
     assert len(vec) == 1536
     import math
-    norm = math.sqrt(sum(x*x for x in vec))
+
+    norm = math.sqrt(sum(x * x for x in vec))
     assert abs(norm - 1.0) < 0.01
 
 

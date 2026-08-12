@@ -90,7 +90,9 @@ class AgentWorker:
         self._running = False
         self._tasks: dict[str, asyncio.Task] = {}
         self._stats = {
-            "processed": 0, "failed": 0, "active": 0,
+            "processed": 0,
+            "failed": 0,
+            "active": 0,
         }
 
     async def start(self, queue: TaskQueue) -> None:

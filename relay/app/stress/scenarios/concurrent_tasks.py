@@ -10,14 +10,20 @@ from app.stress.models import ScenarioType, StressResult, StressStatus
 
 class StressScenario:
     """Base class for stress test scenarios."""
+
     id: str = "base"
     name: str = "Base"
     scenario_type: ScenarioType = ScenarioType.CONCURRENT
     description: str = ""
 
-    async def setup(self, context: dict[str, Any]) -> None: pass
-    async def execute(self, context: dict[str, Any]) -> StressResult: pass
-    async def teardown(self, context: dict[str, Any]) -> None: pass
+    async def setup(self, context: dict[str, Any]) -> None:
+        pass
+
+    async def execute(self, context: dict[str, Any]) -> StressResult:
+        pass
+
+    async def teardown(self, context: dict[str, Any]) -> None:
+        pass
 
 
 class ConcurrentTaskScenario(StressScenario):
@@ -29,6 +35,7 @@ class ConcurrentTaskScenario(StressScenario):
 
     async def execute(self, context: dict[str, Any]) -> StressResult:
         from app.stress.metrics import MetricsCollector
+
         metrics = MetricsCollector()
         metrics.start()
 

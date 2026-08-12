@@ -81,9 +81,9 @@ async def test_match_cached():
 async def test_match_with_llm():
     matcher = CapabilityMatcher()
     mock_llm = MagicMock()
-    mock_llm.generate = AsyncMock(return_value=MagicMock(
-        content='{"selected_agent": "data", "confidence": 0.95, "reason": "LLM matched"}'
-    ))
+    mock_llm.generate = AsyncMock(
+        return_value=MagicMock(content='{"selected_agent": "data", "confidence": 0.95, "reason": "LLM matched"}')
+    )
     matcher._llm = mock_llm
     agents = {"data": create_default_agents()["data"]}
     result = await matcher.match("analyze data patterns", agents)
@@ -106,9 +106,9 @@ async def test_match_with_llm_fallback():
 async def test_match_with_llm_lower_confidence():
     matcher = CapabilityMatcher()
     mock_llm = MagicMock()
-    mock_llm.generate = AsyncMock(return_value=MagicMock(
-        content='{"selected_agent": "research", "confidence": 0.5, "reason": "low"}'
-    ))
+    mock_llm.generate = AsyncMock(
+        return_value=MagicMock(content='{"selected_agent": "research", "confidence": 0.5, "reason": "low"}')
+    )
     matcher._llm = mock_llm
     agents = {"research": create_default_agents()["research"]}
     # Rule-based should win for high confidence keyword matches

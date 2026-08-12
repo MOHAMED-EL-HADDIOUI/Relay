@@ -1,8 +1,8 @@
-
 import pytest
 
 try:
     from app.tracing.otel import get_meter, get_tracer
+
     HAS_OTEL = True
 except (ImportError, ModuleNotFoundError):
     HAS_OTEL = False

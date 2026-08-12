@@ -15,6 +15,7 @@ class LLMFallbackScenario(StressScenario):
 
     async def execute(self, context: dict[str, Any]) -> StressResult:
         from app.stress.metrics import MetricsCollector
+
         metrics = MetricsCollector()
         metrics.start()
 

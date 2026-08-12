@@ -3,12 +3,14 @@ from __future__ import annotations
 import ipaddress
 import socket
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
 from app.config import get_settings
 from app.models.schemas import ToolType
+
+_MAX_REDIRECTS = 4
 
 
 def _resolve_host(host: str) -> list[str]:
@@ -54,9 +56,14 @@ def _host_is_allowed(endpoint: str) -> bool:
             ip_obj = ipaddress.ip_address(raw)
         except ValueError:
             return False
-        if getattr(ip_obj, "is_private", False) or getattr(ip_obj, "is_loopback", False) \
-                or getattr(ip_obj, "is_link_local", False) or getattr(ip_obj, "is_multicast", False) \
-                or getattr(ip_obj, "is_reserved", False) or getattr(ip_obj, "is_unspecified", False):
+        if (
+            getattr(ip_obj, "is_private", False)
+            or getattr(ip_obj, "is_loopback", False)
+            or getattr(ip_obj, "is_link_local", False)
+            or getattr(ip_obj, "is_multicast", False)
+            or getattr(ip_obj, "is_reserved", False)
+            or getattr(ip_obj, "is_unspecified", False)
+        ):
             return False
     return True
 
@@ -67,16 +74,20 @@ class APIClientTool:
     tool_type = ToolType.API_CLIENT
 
     def __init__(self) -> None:
-        self._client = httpx.AsyncClient(timeout=30.0)
+        self._client = httpx.AsyncClient(
+            timeout=30.0,
+            follow_redirects=False,
+            trust_env=False,
+        )
 
     async def close(self) -> None:
         await self._client.aclose()
 
-    async def execute(self, endpoint: str, payload: dict[str, Any] | None = None,
-                      method: str = "GET") -> dict:
+    async def execute(self, endpoint: str, payload: dict[str, Any] | None = None, method: str = "GET") -> dict:
         """Call an API endpoint. Supports GET, POST, PUT, DELETE."""
         try:
-            if method.upper() not in ("GET", "POST", "PUT", "DELETE"):
+            method = method.upper()
+            if method not in ("GET", "POST", "PUT", "DELETE"):
                 return {"status": "error", "error": f"Unsupported method: {method}"}
 
             if not _host_is_allowed(endpoint):
@@ -85,19 +96,24 @@ class APIClientTool:
                     "error": "Blocked by SSRF guard: only allowlisted public http(s) endpoints are permitted",
                 }
 
-            if method.upper() == "GET":
-                resp = await self._client.get(endpoint)
-            elif method.upper() == "POST":
-                resp = await self._client.post(endpoint, json=payload)
-            elif method.upper() == "PUT":
-                resp = await self._client.put(endpoint, json=payload)
-            else:
-                resp = await self._client.delete(endpoint)
-
-            return {
-                "status": "success",
-                "status_code": resp.status_code,
-                "data": resp.json() if resp.headers.get("content-type", "").startswith("application/json") else resp.text,
-            }
+            current = endpoint
+            for _ in range(_MAX_REDIRECTS):
+                resp = await self._client.request(method, current, json=payload)
+                location = resp.headers.get("location") if resp.is_redirect else None
+                if not location:
+                    return {
+                        "status": "success",
+                        "status_code": resp.status_code,
+                        "data": resp.json()
+                        if resp.headers.get("content-type", "").startswith("application/json")
+                        else resp.text,
+                    }
+                current = urljoin(current, location)
+                if not _host_is_allowed(current):
+                    return {
+                        "status": "error",
+                        "error": "Blocked by SSRF guard: redirect target is not an allowed http(s) endpoint",
+                    }
+            return {"status": "error", "error": "Too many redirects"}
         except Exception as e:
             return {"status": "error", "error": str(e)}

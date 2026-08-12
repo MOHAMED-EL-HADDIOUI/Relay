@@ -34,10 +34,15 @@ class Organization:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "name": self.name, "slug": self.slug,
-            "plan": self.plan.value, "status": self.status.value,
-            "owner_id": self.owner_id, "created_at": self.created_at,
-            "updated_at": self.updated_at, "metadata": self.metadata,
+            "id": self.id,
+            "name": self.name,
+            "slug": self.slug,
+            "plan": self.plan.value,
+            "status": self.status.value,
+            "owner_id": self.owner_id,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+            "metadata": self.metadata,
         }
 
 
@@ -54,10 +59,34 @@ class OrgLimits:
     max_concurrent_workflows: int = 5
 
     PLAN_LIMITS = {
-        OrgPlan.FREE: {"max_users": 5, "max_projects": 3, "max_deployments": 5, "max_agents": 10, "max_tokens_monthly": 100_000},
-        OrgPlan.TEAM: {"max_users": 20, "max_projects": 10, "max_deployments": 20, "max_agents": 50, "max_tokens_monthly": 1_000_000},
-        OrgPlan.BUSINESS: {"max_users": 100, "max_projects": 50, "max_deployments": 100, "max_agents": 200, "max_tokens_monthly": 10_000_000},
-        OrgPlan.ENTERPRISE: {"max_users": 1000, "max_projects": 500, "max_deployments": 1000, "max_agents": 5000, "max_tokens_monthly": 100_000_000},
+        OrgPlan.FREE: {
+            "max_users": 5,
+            "max_projects": 3,
+            "max_deployments": 5,
+            "max_agents": 10,
+            "max_tokens_monthly": 100_000,
+        },
+        OrgPlan.TEAM: {
+            "max_users": 20,
+            "max_projects": 10,
+            "max_deployments": 20,
+            "max_agents": 50,
+            "max_tokens_monthly": 1_000_000,
+        },
+        OrgPlan.BUSINESS: {
+            "max_users": 100,
+            "max_projects": 50,
+            "max_deployments": 100,
+            "max_agents": 200,
+            "max_tokens_monthly": 10_000_000,
+        },
+        OrgPlan.ENTERPRISE: {
+            "max_users": 1000,
+            "max_projects": 500,
+            "max_deployments": 1000,
+            "max_agents": 5000,
+            "max_tokens_monthly": 100_000_000,
+        },
     }
 
     @classmethod

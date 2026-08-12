@@ -49,23 +49,19 @@ class BenchmarkScenario(ABC):
 
     @property
     @abstractmethod
-    def id(self) -> str:
-        ...
+    def id(self) -> str: ...
 
     @property
     @abstractmethod
-    def name(self) -> str:
-        ...
+    def name(self) -> str: ...
 
     @property
     @abstractmethod
-    def category(self) -> ScenarioCategory:
-        ...
+    def category(self) -> ScenarioCategory: ...
 
     @property
     @abstractmethod
-    def description(self) -> str:
-        ...
+    def description(self) -> str: ...
 
     @property
     def difficulty(self) -> str:
@@ -80,16 +76,13 @@ class BenchmarkScenario(ABC):
         return ScenarioExpectation()
 
     @abstractmethod
-    async def setup(self) -> None:
-        ...
+    async def setup(self) -> None: ...
 
     @abstractmethod
-    async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
-        ...
+    async def execute(self, context: dict[str, Any]) -> dict[str, Any]: ...
 
     @abstractmethod
-    async def teardown(self) -> None:
-        ...
+    async def teardown(self) -> None: ...
 
     async def validate(self, result: dict[str, Any]) -> tuple[bool, dict[str, float]]:
         return True, {}

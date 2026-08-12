@@ -35,9 +35,7 @@ class MemoryLifecycle:
         logger.info("memory_captured", category=category, entry_id=entry.id)
         return entry.id
 
-    async def retrieve(
-        self, query: str, k: int = 5, category: str | None = None
-    ) -> list[dict[str, Any]]:
+    async def retrieve(self, query: str, k: int = 5, category: str | None = None) -> list[dict[str, Any]]:
         results = await self._vector.search(query, k=k, category=category)
         return [{"content": r.content, "score": r.score, "metadata": r.metadata} for r in results]
 

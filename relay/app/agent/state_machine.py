@@ -45,12 +45,8 @@ class StateMachine:
         self._state = AgentState.IDLE
         self._trace_store = trace_store
         self._history: list[dict[str, Any]] = []
-        self._on_enter: dict[AgentState, list[Callable[[str], Awaitable[None]]]] = {
-            state: [] for state in AgentState
-        }
-        self._on_exit: dict[AgentState, list[Callable[[str], Awaitable[None]]]] = {
-            state: [] for state in AgentState
-        }
+        self._on_enter: dict[AgentState, list[Callable[[str], Awaitable[None]]]] = {state: [] for state in AgentState}
+        self._on_exit: dict[AgentState, list[Callable[[str], Awaitable[None]]]] = {state: [] for state in AgentState}
 
     @property
     def state(self) -> AgentState:
@@ -83,12 +79,14 @@ class StateMachine:
         self._trace_store.record_transition(transition)
 
         # Record in history
-        self._history.append({
-            "from": old_state.value,
-            "to": to_state.value,
-            "reason": reason,
-            "timestamp": transition.timestamp.isoformat(),
-        })
+        self._history.append(
+            {
+                "from": old_state.value,
+                "to": to_state.value,
+                "reason": reason,
+                "timestamp": transition.timestamp.isoformat(),
+            }
+        )
 
         # Run on_enter callbacks
         for callback in self._on_enter.get(to_state, []):

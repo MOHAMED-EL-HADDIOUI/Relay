@@ -9,7 +9,13 @@ from app.security.rbac import (
 )
 
 __all__ = [
-    "AuthManager", "TokenPair", "APIKeyInfo",
-    "Permission", "ROLE_PERMISSIONS", "RBACMiddleware",
-    "get_current_user", "require_role", "require_permission",
+    "AuthManager",
+    "TokenPair",
+    "APIKeyInfo",
+    "Permission",
+    "ROLE_PERMISSIONS",
+    "RBACMiddleware",
+    "get_current_user",
+    "require_role",
+    "require_permission",
 ]

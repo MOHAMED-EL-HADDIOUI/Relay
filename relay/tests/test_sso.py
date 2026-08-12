@@ -53,6 +53,7 @@ class TestOIDCManager:
     def test_validate_callback(self):
         url = self.manager.generate_login_url()
         import re
+
         state_match = re.search(r"state=([^&]+)", url)
         state = state_match.group(1) if state_match else "state_abc"
         result = self.manager.validate_callback("auth_code_123", state)
@@ -138,6 +139,7 @@ class TestSAMLManager:
         self.manager.generate_authn_request()
         self.manager.generate_authn_request()
         import time
+
         time.sleep(0.1)
         cleaned = self.manager.cleanup_old_requests(max_age_seconds=0)
         assert cleaned == 2

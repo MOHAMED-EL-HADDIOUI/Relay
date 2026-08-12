@@ -18,8 +18,11 @@ class Team:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "org_id": self.org_id, "name": self.name,
-            "description": self.description, "created_at": self.created_at,
+            "id": self.id,
+            "org_id": self.org_id,
+            "name": self.name,
+            "description": self.description,
+            "created_at": self.created_at,
         }
 
 
@@ -32,6 +35,8 @@ class TeamMembership:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "team_id": self.team_id, "user_id": self.user_id,
-            "role": self.role, "joined_at": self.joined_at,
+            "team_id": self.team_id,
+            "user_id": self.user_id,
+            "role": self.role,
+            "joined_at": self.joined_at,
         }

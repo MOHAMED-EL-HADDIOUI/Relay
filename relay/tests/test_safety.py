@@ -39,12 +39,14 @@ def test_approval_submit(trace_store):
     m = ApprovalManager(trace_store)
     m.create_approval_request("t1", 1, "drop", ToolType.DATABASE, RiskLevel.CRITICAL)
     from app.models.schemas import ApprovalDecision
+
     assert m.submit_decision("t1", ApprovalDecision(decision="reject"))
 
 
 def test_approval_nonexistent(trace_store):
     m = ApprovalManager(trace_store)
     from app.models.schemas import ApprovalDecision
+
     assert not m.submit_decision("none", ApprovalDecision(decision="approve"))
 
 
@@ -101,6 +103,7 @@ def test_approval_approve(trace_store):
     m = ApprovalManager(trace_store)
     m.create_approval_request("t3", 3, "delete table", ToolType.DATABASE, RiskLevel.CRITICAL)
     from app.models.schemas import ApprovalDecision
+
     result = m.submit_decision("t3", ApprovalDecision(decision="approve"))
     assert result is True
 
@@ -109,6 +112,7 @@ def test_approval_reject(trace_store):
     m = ApprovalManager(trace_store)
     m.create_approval_request("t4", 4, "drop db", ToolType.DATABASE, RiskLevel.CRITICAL)
     from app.models.schemas import ApprovalDecision
+
     result = m.submit_decision("t4", ApprovalDecision(decision="reject"))
     assert result is True
 

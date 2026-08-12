@@ -13,6 +13,7 @@ def build_context() -> dict:
     from app.agent.router import ToolRouter
     from app.memory.lifecycle import MemoryLifecycle
     from app.memory.shared_memory import SharedMemory
+    from app.memory.vector_memory import VectorMemory
     from app.safety.approval import ApprovalManager
     from app.safety.permissions import PermissionChecker
     from app.tracing.logger import TraceStore
@@ -24,7 +25,7 @@ def build_context() -> dict:
         "permission_checker": PermissionChecker(),
         "approval_manager": ApprovalManager(trace_store),
         "shared_memory": SharedMemory(),
-        "memory_lifecycle": MemoryLifecycle(),
+        "memory_lifecycle": MemoryLifecycle(VectorMemory()),
         "trace_store": trace_store,
     }
 
@@ -63,15 +64,17 @@ async def run_stress(args) -> None:
         print(f"HTML: {path}")
 
     score = report.reliability_score
-    print(f"\n{'='*50}")
+    print(f"\n{'=' * 50}")
     print(f"Relay Reliability Score: {score.get('overall_score', 0):.0f}/100 ({score.get('grade', 'N/A')})")
-    print(f"{'='*50}")
+    print(f"{'=' * 50}")
     print(f"Interpretation: {score.get('interpretation', '')}")
     print("\nBreakdown:")
     for k, v in score.get("breakdown", {}).items():
         print(f"  {k.replace('_', ' ').title():.<30} {v:.0f}%")
 
-    print(f"\nScenarios: {report.total_scenarios} total, {report.passed_scenarios} passed, {report.failed_scenarios} failed")
+    print(
+        f"\nScenarios: {report.total_scenarios} total, {report.passed_scenarios} passed, {report.failed_scenarios} failed"
+    )
     print(f"Success Rate: {report.overall_success_rate:.1%}")
 
     if report.failed_scenarios > 0:

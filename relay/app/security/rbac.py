@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Any
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.security.auth import AuthManager
@@ -84,7 +84,7 @@ class RBACMiddleware:
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
-    x_api_key: str | None = None,
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> dict[str, Any]:
     auth_manager = AuthManager()
 
@@ -100,6 +100,8 @@ async def get_current_user(
     if x_api_key:
         key_info = auth_manager.validate_api_key(x_api_key)
         if key_info:
+            # API keys carry an explicit permission list that is authoritative:
+            # a key without permissions grants nothing (fail closed).
             return {
                 "user_id": key_info.user_id,
                 "role": "AGENT",
@@ -116,12 +118,25 @@ def require_role(*roles: str):
         if user["role"] not in roles:
             raise HTTPException(status_code=403, detail=f"Required role: {', '.join(roles)}")
         return user
+
     return role_checker
 
 
 def require_permission(permission: Permission):
     async def perm_checker(user: dict = Depends(get_current_user)):
+        # API-key principals are authorized by their explicit permission list
+        # only; the synthetic "AGENT" role never grants role-based permissions
+        # to a key.
+        if user.get("auth_type") == "api_key":
+            allowed = user.get("permissions", [])
+            if permission.value not in allowed:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"API key lacks permission: {permission.value}",
+                )
+            return user
         rbac = RBACMiddleware(AuthManager())
         rbac.require_permission(user["role"], permission)
         return user
+
     return perm_checker

@@ -21,13 +21,17 @@ def auth_headers():
 
 
 def test_register_agent(client, auth_headers):
-    r = client.post("/api/v3/agents", json={
-        "name": "Custom Agent",
-        "agent_type": "research",
-        "description": "Test agent",
-        "capabilities": [{"name": "custom", "description": "Custom capability"}],
-        "allowed_tools": ["search"],
-    }, headers=auth_headers)
+    r = client.post(
+        "/api/v3/agents",
+        json={
+            "name": "Custom Agent",
+            "agent_type": "research",
+            "description": "Test agent",
+            "capabilities": [{"name": "custom", "description": "Custom capability"}],
+            "allowed_tools": ["search"],
+        },
+        headers=auth_headers,
+    )
     assert r.status_code == 201
 
 
@@ -38,13 +42,17 @@ def test_get_agents_by_capability(client, auth_headers):
 
 def test_deregister_agent(client, auth_headers):
     # First register
-    r = client.post("/api/v3/agents", json={
-        "name": "To Remove",
-        "agent_type": "coding",
-        "description": "Will be removed",
-        "capabilities": [],
-        "allowed_tools": [],
-    }, headers=auth_headers)
+    r = client.post(
+        "/api/v3/agents",
+        json={
+            "name": "To Remove",
+            "agent_type": "coding",
+            "description": "Will be removed",
+            "capabilities": [],
+            "allowed_tools": [],
+        },
+        headers=auth_headers,
+    )
     assert r.status_code == 201
     agent_id = r.json()["agent_id"]
 
@@ -74,23 +82,31 @@ def test_update_agent_status_not_found(client, auth_headers):
 def test_send_message(client, auth_headers):
     agents = client.get("/api/v3/agents", headers=auth_headers).json()
     if len(agents) >= 2:
-        r = client.post("/api/v3/messages/send", json={
-            "sender": agents[0]["agent_id"],
-            "receiver": agents[1]["agent_id"],
-            "message_type": "TASK_ASSIGN",
-            "payload": {"task": "test"},
-        }, headers=auth_headers)
+        r = client.post(
+            "/api/v3/messages/send",
+            json={
+                "sender": agents[0]["agent_id"],
+                "receiver": agents[1]["agent_id"],
+                "message_type": "TASK_ASSIGN",
+                "payload": {"task": "test"},
+            },
+            headers=auth_headers,
+        )
         assert r.status_code == 200
 
 
 def test_broadcast_message(client, auth_headers):
     agents = client.get("/api/v3/agents", headers=auth_headers).json()
     if agents:
-        r = client.post("/api/v3/messages/broadcast", json={
-            "sender": agents[0]["agent_id"],
-            "message_type": "STATUS_UPDATE",
-            "payload": {"status": "ready"},
-        }, headers=auth_headers)
+        r = client.post(
+            "/api/v3/messages/broadcast",
+            json={
+                "sender": agents[0]["agent_id"],
+                "message_type": "STATUS_UPDATE",
+                "payload": {"status": "ready"},
+            },
+            headers=auth_headers,
+        )
         assert r.status_code == 200
 
 
@@ -110,10 +126,14 @@ def test_list_messages_with_agent(client, auth_headers):
 
 def test_delete_shared_memory(client, auth_headers):
     # Store first
-    store_r = client.post("/api/v3/shared-memory", json={
-        "content": "to be deleted",
-        "level": "organization",
-    }, headers=auth_headers)
+    store_r = client.post(
+        "/api/v3/shared-memory",
+        json={
+            "content": "to be deleted",
+            "level": "organization",
+        },
+        headers=auth_headers,
+    )
     entry_id = store_r.json()["id"]
     r = client.delete(f"/api/v3/shared-memory/{entry_id}", headers=auth_headers)
     assert r.status_code == 200
@@ -162,10 +182,14 @@ def test_list_checkpoints(client, auth_headers):
 
 
 def test_save_checkpoint(client, auth_headers):
-    r = client.post("/api/v3/checkpoints", json={
-        "task_id": "cp-test",
-        "state": {"step": 1, "status": "running"},
-    }, headers=auth_headers)
+    r = client.post(
+        "/api/v3/checkpoints",
+        json={
+            "task_id": "cp-test",
+            "state": {"step": 1, "status": "running"},
+        },
+        headers=auth_headers,
+    )
     assert r.status_code == 200
 
 
@@ -187,23 +211,31 @@ def test_run_all_simulations(client, auth_headers):
 
 
 def test_run_custom_simulation(client, auth_headers):
-    r = client.post("/api/v3/simulations/custom", json={
-        "name": "Custom Test",
-        "description": "A custom test scenario",
-        "task": "Test task execution",
-        "expected_behaviors": [{"agent_type": "research", "action": "search"}],
-        "tags": ["test"],
-    }, headers=auth_headers)
+    r = client.post(
+        "/api/v3/simulations/custom",
+        json={
+            "name": "Custom Test",
+            "description": "A custom test scenario",
+            "task": "Test task execution",
+            "expected_behaviors": [{"agent_type": "research", "action": "search"}],
+            "tags": ["test"],
+        },
+        headers=auth_headers,
+    )
     assert r.status_code == 200
 
 
 def test_add_eval_case(client, auth_headers):
-    r = client.post("/api/v3/evals/cases", json={
-        "id": "custom-eval-1",
-        "task": "Custom eval task",
-        "category": "custom",
-        "difficulty": "easy",
-    }, headers=auth_headers)
+    r = client.post(
+        "/api/v3/evals/cases",
+        json={
+            "id": "custom-eval-1",
+            "task": "Custom eval task",
+            "category": "custom",
+            "difficulty": "easy",
+        },
+        headers=auth_headers,
+    )
     assert r.status_code == 201
 
 
@@ -215,10 +247,21 @@ def test_budget_limits_daily_monthly(client, auth_headers):
 
 
 def test_shared_memory_search_with_level(client, auth_headers):
-    client.post("/api/v3/shared-memory", json={
-        "content": "team knowledge", "level": "team",
-    }, headers=auth_headers)
-    r = client.post("/api/v3/shared-memory/search", json={
-        "query": "team", "level": "team", "k": 5,
-    }, headers=auth_headers)
+    client.post(
+        "/api/v3/shared-memory",
+        json={
+            "content": "team knowledge",
+            "level": "team",
+        },
+        headers=auth_headers,
+    )
+    r = client.post(
+        "/api/v3/shared-memory/search",
+        json={
+            "query": "team",
+            "level": "team",
+            "k": 5,
+        },
+        headers=auth_headers,
+    )
     assert r.status_code == 200

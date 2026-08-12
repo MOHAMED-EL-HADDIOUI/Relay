@@ -92,7 +92,11 @@ async def test_claude_generate_with_system():
     resp = await p.generate(msgs)
     assert resp.content == "OK"
     call_args = p._client.post.call_args
-    payload = call_args.kwargs.get("json") or call_args[1].get("json") or call_args[0][1] if len(call_args[0]) > 1 else call_args.kwargs.get("json")
+    payload = (
+        call_args.kwargs.get("json") or call_args[1].get("json") or call_args[0][1]
+        if len(call_args[0]) > 1
+        else call_args.kwargs.get("json")
+    )
     assert "system" in payload
 
 
@@ -144,16 +148,20 @@ async def test_openai_tool_call_mocked():
     mock_response = MagicMock()
     mock_response.raise_for_status = MagicMock()
     mock_response.json.return_value = {
-        "choices": [{
-            "message": {
-                "content": "",
-                "tool_calls": [{
-                    "id": "tc-1",
-                    "function": {"name": "search", "arguments": json.dumps({"query": "test"})},
-                }],
-            },
-            "finish_reason": "tool_calls",
-        }],
+        "choices": [
+            {
+                "message": {
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "id": "tc-1",
+                            "function": {"name": "search", "arguments": json.dumps({"query": "test"})},
+                        }
+                    ],
+                },
+                "finish_reason": "tool_calls",
+            }
+        ],
         "usage": {"prompt_tokens": 10, "completion_tokens": 20, "total_tokens": 30},
     }
     p._client = AsyncMock()
@@ -229,10 +237,16 @@ async def test_llm_manager_generate_success():
     mgr = LLMManager()
     mock_provider = MagicMock()
     mock_provider.name = "test"
-    mock_provider.generate = AsyncMock(return_value=LLMResponse(
-        content="test", model="test", provider="test",
-        input_tokens=10, output_tokens=10, total_tokens=20,
-    ))
+    mock_provider.generate = AsyncMock(
+        return_value=LLMResponse(
+            content="test",
+            model="test",
+            provider="test",
+            input_tokens=10,
+            output_tokens=10,
+            total_tokens=20,
+        )
+    )
     mock_provider.estimate_cost.return_value = 0.001
     mgr._providers = {"test": mock_provider}
 
@@ -265,9 +279,14 @@ async def test_llm_manager_tool_call_fallback():
 
     p2 = MagicMock()
     p2.name = "p2"
-    p2.tool_call = AsyncMock(return_value=LLMResponse(
-        content="ok", model="m", provider="p2", total_tokens=10,
-    ))
+    p2.tool_call = AsyncMock(
+        return_value=LLMResponse(
+            content="ok",
+            model="m",
+            provider="p2",
+            total_tokens=10,
+        )
+    )
     p2.estimate_cost.return_value = 0
 
     mgr._providers = {"p1": p1, "p2": p2}

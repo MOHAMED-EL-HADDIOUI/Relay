@@ -36,7 +36,10 @@ def test_v2_worker_stats(client, auth_headers):
 
 
 def test_v2_login_success(client):
-    r = client.post("/api/v1/auth/login", params={"username": "admin", "password": "admin"})
+    r = client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin", "password": "test-admin-password"},
+    )
     assert r.status_code == 200
     data = r.json()
     assert "access_token" in data
@@ -44,7 +47,10 @@ def test_v2_login_success(client):
 
 
 def test_v2_login_failure(client):
-    r = client.post("/api/v1/auth/login", params={"username": "wrong", "password": "wrong"})
+    r = client.post(
+        "/api/v1/auth/login",
+        json={"username": "wrong", "password": "wrong"},
+    )
     assert r.status_code == 401
 
 
@@ -52,18 +58,39 @@ def test_v2_refresh_token(client):
     settings = get_settings()
     mgr = AuthManager(secret_key=settings.SECRET_KEY)
     tokens = mgr.create_tokens("user-1", "ADMIN")
-    r = client.post("/api/v1/auth/refresh", params={"refresh_token": tokens.refresh_token})
+    r = client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": tokens.refresh_token},
+    )
     assert r.status_code == 200
     assert "access_token" in r.json()
+    assert "refresh_token" in r.json()
+
+
+def test_v2_refresh_token_rotation(client):
+    settings = get_settings()
+    mgr = AuthManager(secret_key=settings.SECRET_KEY)
+    tokens = mgr.create_tokens("user-1", "ADMIN")
+    first = client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": tokens.refresh_token},
+    )
+    assert first.status_code == 200
+    second = client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": tokens.refresh_token},
+    )
+    # The same refresh token must not be usable twice.
+    assert second.status_code == 401
 
 
 def test_v2_refresh_token_invalid(client):
-    r = client.post("/api/v1/auth/refresh", params={"refresh_token": "invalid"})
+    r = client.post("/api/v1/auth/refresh", json={"refresh_token": "invalid"})
     assert r.status_code == 401
 
 
 def test_v2_create_api_key(client, auth_headers):
-    r = client.post("/api/v1/auth/api-keys", params={"name": "test-key"}, headers=auth_headers)
+    r = client.post("/api/v1/auth/api-keys", json={"name": "test-key"}, headers=auth_headers)
     assert r.status_code == 200
     data = r.json()
     assert "key" in data
@@ -92,9 +119,9 @@ def test_v2_approvals(client, auth_headers):
 
 
 def test_v2_submit_approval_not_found(client, auth_headers):
-    r = client.post("/api/v1/tasks/nonexistent/approval",
-                    json={"decision": "approve", "reason": "test"},
-                    headers=auth_headers)
+    r = client.post(
+        "/api/v1/tasks/nonexistent/approval", json={"decision": "approve", "reason": "test"}, headers=auth_headers
+    )
     assert r.status_code in (404, 500)
 
 
@@ -115,14 +142,12 @@ def test_v2_cancel_task(client, auth_headers):
 
 
 def test_v2_memory_search(client, auth_headers):
-    r = client.post("/api/v1/memory/search",
-                    json={"query": "test", "k": 5},
-                    headers=auth_headers)
+    r = client.post("/api/v1/memory/search", json={"query": "test", "k": 5}, headers=auth_headers)
     assert r.status_code in (200, 500)
 
 
 def test_v2_memory_store(client, auth_headers):
-    r = client.post("/api/v1/memory/store",
-                    params={"content": "test memory", "category": "episodic"},
-                    headers=auth_headers)
+    r = client.post(
+        "/api/v1/memory/store", params={"content": "test memory", "category": "episodic"}, headers=auth_headers
+    )
     assert r.status_code in (200, 500)

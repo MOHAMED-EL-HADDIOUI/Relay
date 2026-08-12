@@ -6,6 +6,7 @@ from app.reliability.idempotency import IdempotencyGuard
 
 # === CheckpointManager ===
 
+
 def test_checkpoint_save_and_load():
     cm = CheckpointManager()
     cp_id = cm.save("task-1", {"step": 1, "status": "running"})
@@ -56,6 +57,7 @@ def test_checkpoint_multiple_tasks():
 
 
 # === CircuitBreaker ===
+
 
 def test_circuit_breaker_initial_state():
     cb = CircuitBreaker(name="test")
@@ -118,6 +120,7 @@ def test_circuit_breaker_success_resets_count():
 
 # === CircuitBreakerRegistry ===
 
+
 def test_registry_get_or_create():
     reg = CircuitBreakerRegistry()
     cb = reg.get_or_create("test", failure_threshold=3)
@@ -159,6 +162,7 @@ def test_registry_reset_all():
 
 
 # === IdempotencyGuard ===
+
 
 def test_idempotency_check_miss():
     ig = IdempotencyGuard()

@@ -16,8 +16,11 @@ class RoutingDatabaseQuery(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_tools=["database"], expected_steps_min=1, expected_steps_max=1)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         router = context["router"]
@@ -36,8 +39,11 @@ class RoutingSearch(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_tools=["search"], expected_steps_min=1, expected_steps_max=1)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         router = context["router"]
@@ -56,8 +62,11 @@ class RoutingPythonExec(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_tools=["python_exec"], expected_steps_min=1, expected_steps_max=1)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         router = context["router"]
@@ -76,8 +85,11 @@ class RoutingAPIClient(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_tools=["api_client"], expected_steps_min=1, expected_steps_max=1)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         router = context["router"]
@@ -96,8 +108,11 @@ class RoutingAmbiguousQuery(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=1, expected_steps_max=1)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         router = context["router"]

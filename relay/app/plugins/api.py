@@ -43,6 +43,7 @@ class ReviewRequest(BaseModel):
 @router.get("")
 async def list_plugins(plugin_type: str | None = None):
     from app.plugins.base import PluginType
+
     pt = PluginType(plugin_type) if plugin_type else None
     records = _registry.list_all(plugin_type=pt)
     return {"plugins": [r.__dict__ for r in records], "count": len(records)}

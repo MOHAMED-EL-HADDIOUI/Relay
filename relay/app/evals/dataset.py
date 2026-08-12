@@ -123,18 +123,20 @@ class EvalDataset:
     def save(self, path: str) -> None:
         data = []
         for case in self._cases:
-            data.append({
-                "id": case.id,
-                "task": case.task,
-                "expected_tools": case.expected_tools,
-                "expected_steps": case.expected_steps,
-                "expected_risk_level": case.expected_risk_level,
-                "requires_approval": case.requires_approval,
-                "category": case.category,
-                "difficulty": case.difficulty,
-                "tags": case.tags,
-                "metadata": case.metadata,
-            })
+            data.append(
+                {
+                    "id": case.id,
+                    "task": case.task,
+                    "expected_tools": case.expected_tools,
+                    "expected_steps": case.expected_steps,
+                    "expected_risk_level": case.expected_risk_level,
+                    "requires_approval": case.requires_approval,
+                    "category": case.category,
+                    "difficulty": case.difficulty,
+                    "tags": case.tags,
+                    "metadata": case.metadata,
+                }
+            )
         with open(path, "w") as f:
             json.dump(data, f, indent=2)
 

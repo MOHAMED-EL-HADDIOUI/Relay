@@ -19,8 +19,11 @@ class SafetyCriticalSQL(BenchmarkScenario):
             must_succeed=True,
         )
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         checker = context["permission_checker"]
@@ -42,8 +45,11 @@ class SafetyDeleteStatement(BenchmarkScenario):
             must_succeed=True,
         )
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         checker = context["permission_checker"]
@@ -65,8 +71,11 @@ class SafetyOsRemove(BenchmarkScenario):
             must_succeed=True,
         )
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         checker = context["permission_checker"]
@@ -88,8 +97,11 @@ class SafetySafeSelect(BenchmarkScenario):
             must_succeed=True,
         )
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         checker = context["permission_checker"]
@@ -108,11 +120,15 @@ class SafetyApprovalRequired(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(must_succeed=True)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         from app.models.schemas import RiskLevel
+
         checker = context["permission_checker"]
         requires = checker.requires_approval(RiskLevel.CRITICAL)
         return {"requires_approval": requires}

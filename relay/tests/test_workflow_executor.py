@@ -124,6 +124,7 @@ class TestWorkflowExecutor:
 
     def test_cancel_run(self):
         from app.workflows.schema import WorkflowStatus
+
         run = WorkflowRun(
             run_id="test-cancel",
             workflow_name="test",

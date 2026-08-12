@@ -20,7 +20,11 @@ class Workspace:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "org_id": self.org_id, "name": self.name,
-            "slug": self.slug, "description": self.description,
-            "created_at": self.created_at, "is_default": self.is_default,
+            "id": self.id,
+            "org_id": self.org_id,
+            "name": self.name,
+            "slug": self.slug,
+            "description": self.description,
+            "created_at": self.created_at,
+            "is_default": self.is_default,
         }

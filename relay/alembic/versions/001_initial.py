@@ -4,6 +4,7 @@ Revision ID: 001_initial
 Revises:
 Create Date: 2025-01-15
 """
+
 from collections.abc import Sequence
 
 import sqlalchemy as sa
@@ -19,7 +20,17 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     # Enums
-    taskstatus = sa.Enum("IDLE", "PLANNING", "EXECUTING", "WAITING_HUMAN_APPROVAL", "MEMORY_UPDATE", "COMPLETED", "FAILED", "CANCELLED", name="taskstatus")
+    taskstatus = sa.Enum(
+        "IDLE",
+        "PLANNING",
+        "EXECUTING",
+        "WAITING_HUMAN_APPROVAL",
+        "MEMORY_UPDATE",
+        "COMPLETED",
+        "FAILED",
+        "CANCELLED",
+        name="taskstatus",
+    )
     taskstatus.create(op.get_bind(), checkfirst=True)
 
     risklevel = sa.Enum("LOW", "MEDIUM", "HIGH", "CRITICAL", name="risklevel")

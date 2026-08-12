@@ -23,20 +23,30 @@ class ApprovalManager:
         self._timeout = timeout_seconds or settings.APPROVAL_TIMEOUT_SECONDS
 
     def create_approval_request(
-        self, task_id: str, step_id: int, action: str,
-        tool: ToolType, risk_level: RiskLevel,
+        self,
+        task_id: str,
+        step_id: int,
+        action: str,
+        tool: ToolType,
+        risk_level: RiskLevel,
         details: dict[str, Any] | None = None,
     ) -> ApprovalRequest:
         request = ApprovalRequest(
-            task_id=task_id, step_id=step_id, action=action,
-            tool=tool, risk_level=risk_level, details=details or {},
+            task_id=task_id,
+            step_id=step_id,
+            action=action,
+            tool=tool,
+            risk_level=risk_level,
+            details=details or {},
         )
         self._pending[task_id] = request
         self._events[task_id] = asyncio.Event()
         PENDING_APPROVALS.add(1)
 
         transition = log_state_change(
-            task_id, AgentState.EXECUTING, AgentState.WAITING_HUMAN_APPROVAL,
+            task_id,
+            AgentState.EXECUTING,
+            AgentState.WAITING_HUMAN_APPROVAL,
             f"Approval required: {action} (risk={risk_level})",
         )
         self._trace_store.record_transition(transition)
@@ -78,7 +88,9 @@ class ApprovalManager:
             PENDING_APPROVALS.add(-1)
 
         transition = log_state_change(
-            task_id, AgentState.WAITING_HUMAN_APPROVAL, AgentState.EXECUTING,
+            task_id,
+            AgentState.WAITING_HUMAN_APPROVAL,
+            AgentState.EXECUTING,
             f"Approval {decision.decision}: {decision.reason or ''}",
         )
         self._trace_store.record_transition(transition)

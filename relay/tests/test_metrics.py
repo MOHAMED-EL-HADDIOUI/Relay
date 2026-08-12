@@ -26,10 +26,14 @@ class TestMetricsCollector:
         assert True
 
     def test_record_workflow(self):
-        self.collector.record_workflow("completed", 5.0, [
-            {"agent_type": "research", "status": "completed"},
-            {"agent_type": "analyst", "status": "completed"},
-        ])
+        self.collector.record_workflow(
+            "completed",
+            5.0,
+            [
+                {"agent_type": "research", "status": "completed"},
+                {"agent_type": "analyst", "status": "completed"},
+            ],
+        )
         assert True
 
     def test_record_budget(self):

@@ -84,10 +84,7 @@ class EvalScorer:
             avg = sum(r.scores.values()) / len(r.scores) if r.scores else 0
             category_scores[r.category].append(avg)
 
-        category_averages = {
-            cat: sum(scores) / len(scores) if scores else 0
-            for cat, scores in category_scores.items()
-        }
+        category_averages = {cat: sum(scores) / len(scores) if scores else 0 for cat, scores in category_scores.items()}
 
         return {
             "total": total,

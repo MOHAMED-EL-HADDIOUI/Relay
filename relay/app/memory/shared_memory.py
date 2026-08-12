@@ -46,8 +46,11 @@ class SharedMemory:
         metadata: dict[str, Any] | None = None,
     ) -> SharedMemoryEntry:
         entry = SharedMemoryEntry(
-            content=content, level=level, source_agent=source_agent,
-            tags=tags or [], metadata=metadata or {},
+            content=content,
+            level=level,
+            source_agent=source_agent,
+            tags=tags or [],
+            metadata=metadata or {},
         )
         self._memories[entry.id] = entry
         logger.info("shared_memory_stored", level=level.value, source=source_agent)

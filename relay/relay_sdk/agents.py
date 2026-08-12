@@ -69,10 +69,12 @@ class AgentsClient:
 
     def list_all(self, **kwargs: Any) -> list[Agent]:
         """Convenience method to paginate through all agents."""
+
         def fetch(page: int, page_size: int) -> PaginatedResponse[Agent]:
             return self.list(page=page, page_size=page_size, **kwargs)
 
         import asyncio
+
         return asyncio.run(paginate_all(fetch, page_size=kwargs.get("page_size", 20)))  # type: ignore
 
 

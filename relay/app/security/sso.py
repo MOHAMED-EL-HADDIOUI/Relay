@@ -1,13 +1,20 @@
 from __future__ import annotations
 
 import base64
+import re
 import secrets
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 from urllib.parse import urlencode
+
+import httpx
+from jose import jwk
+from jose import jwt as jose_jwt
+from lxml import etree
+from signxml import XMLVerifier
 
 
 class SSOProvider(StrEnum):
@@ -110,12 +117,14 @@ class SAMLConfig:
     certificate: str = ""
     signature_algorithm: str = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
     digest_algorithm: str = "http://www.w3.org/2001/04/xmlenc#sha256"
-    attribute_mapping: dict[str, str] = field(default_factory=lambda: {
-        "email": "urn:oid:0.9.2342.19200300.100.1.3",
-        "first_name": "urn:oid:2.5.4.42",
-        "last_name": "urn:oid:2.5.4.4",
-        "groups": "urn:oid:1.3.6.1.4.1.5923.1.5.1.1",
-    })
+    attribute_mapping: dict[str, str] = field(
+        default_factory=lambda: {
+            "email": "urn:oid:0.9.2342.19200300.100.1.3",
+            "first_name": "urn:oid:2.5.4.42",
+            "last_name": "urn:oid:2.5.4.4",
+            "groups": "urn:oid:1.3.6.1.4.1.5923.1.5.1.1",
+        }
+    )
     role_mapping: dict[str, str] = field(default_factory=dict)
     default_role: str = "VIEWER"
 
@@ -155,10 +164,18 @@ class SSOSession:
 
 
 class OIDCManager:
+    """OIDC authorization-code flow with real token exchange.
+
+    The callback identity is derived only from a cryptographically verified
+    id_token (signature via the provider's JWKS, plus iss/aud/exp/nonce checks).
+    No identity is fabricated from the ``state`` parameter.
+    """
+
     def __init__(self, config: OIDCConfig) -> None:
         self._config = config
         self._sessions: dict[str, SSOSession] = {}
-        self._nonce_store: dict[str, float] = {}
+        self._state_store: dict[str, dict[str, Any]] = {}
+        self._http_timeout = httpx.Timeout(10.0)
 
     @property
     def config(self) -> OIDCConfig:
@@ -167,7 +184,7 @@ class OIDCManager:
     def generate_login_url(self, state: str | None = None) -> str:
         nonce = secrets.token_urlsafe(32)
         state = state or secrets.token_urlsafe(32)
-        self._nonce_store[state] = time.time()
+        self._state_store[state] = {"ts": time.time(), "nonce": nonce}
 
         params = {
             "response_type": "code",
@@ -180,16 +197,86 @@ class OIDCManager:
         return f"{self._config.authorization_endpoint}?{urlencode(params)}"
 
     def validate_callback(self, code: str, state: str) -> dict[str, Any] | None:
-        if state not in self._nonce_store:
+        record = self._state_store.get(state)
+        if record is None:
             return None
-        del self._nonce_store[state]
+        # States are single-use and expire after 10 minutes.
+        if time.time() - record["ts"] > 600:
+            self._state_store.pop(state, None)
+            return None
+        del self._state_store[state]
         return {
             "code": code,
             "state": state,
+            "nonce": record["nonce"],
             "token_endpoint": self._config.token_endpoint,
+            "jwks_uri": self._config.jwks_uri,
             "client_id": self._config.client_id,
             "client_secret": self._config.client_secret,
+            "redirect_uri": self._config.redirect_uri,
         }
+
+    async def exchange_code(self, code: str, state: str) -> dict[str, Any] | None:
+        """Exchange the authorization code and return verified id_token claims.
+
+        Performs the real token request against ``token_endpoint``, fetches the
+        provider JWKS, and verifies the id_token signature plus iss/aud/exp/
+        nonce before any identity is used. Returns None on any failure (the
+        callback endpoint must then reject the request).
+        """
+        callback = self.validate_callback(code, state)
+        if callback is None:
+            return None
+
+        try:
+            async with httpx.AsyncClient(timeout=self._http_timeout) as client:
+                token_resp = await client.post(
+                    callback["token_endpoint"],
+                    data={
+                        "grant_type": "authorization_code",
+                        "code": code,
+                        "redirect_uri": callback["redirect_uri"],
+                        "client_id": callback["client_id"],
+                        "client_secret": callback["client_secret"],
+                    },
+                )
+                if token_resp.status_code != 200:
+                    return None
+                token_data = token_resp.json()
+                id_token = token_data.get("id_token")
+                if not id_token:
+                    return None
+
+                jwks_resp = await client.get(callback["jwks_uri"])
+                if jwks_resp.status_code != 200:
+                    return None
+                jwks = jwks_resp.json()
+                header = jose_jwt.get_unverified_header(id_token)
+                keys = [k for k in jwks.get("keys", []) if k.get("kid") == header.get("kid")]
+                if not keys:
+                    return None
+                claims = jose_jwt.decode(
+                    id_token,
+                    jwk.construct(keys[0]),
+                    algorithms=[
+                        "RS256",
+                        "RS384",
+                        "RS512",
+                        "ES256",
+                        "ES384",
+                        "ES512",
+                        "PS256",
+                        "PS384",
+                        "PS512",
+                    ],
+                    audience=callback["client_id"],
+                    issuer=self._config.issuer,
+                )
+                if claims.get("nonce") != callback["nonce"]:
+                    return None
+                return claims
+        except Exception:
+            return None
 
     def map_claims_to_session(self, claims: dict[str, Any]) -> SSOSession:
         email = claims.get("email", "")
@@ -273,49 +360,130 @@ class SAMLManager:
         }
 
     def validate_response(self, saml_response: str, relay_state: str) -> SSOSession | None:
+        """Validate a SAML response: base64 decode, verify XML signature against
+        the configured IdP certificate, then enforce audience, recipient and
+        time conditions. Fails closed on any check that does not pass.
+        """
         try:
-            decoded = base64.b64decode(saml_response).decode()
-            return self._parse_assertion(decoded)
+            decoded = base64.b64decode(saml_response, validate=True).decode()
+            verified = self._verify_signature(decoded)
+            if verified is None:
+                return None
+            if not self._validate_conditions(verified):
+                return None
+            return self._parse_assertion(verified)
         except Exception:
             return None
 
-    def _parse_assertion(self, xml: str) -> SSOSession | None:
-        import re
-
-        email_match = re.search(
-            rf'<saml:Attribute Name="{self._config.attribute_mapping.get("email", "")}">'
-            r'<saml:AttributeValue[^>]*>([^<]+)</saml:AttributeValue>'
-            r"</saml:Attribute>",
-            xml,
-        )
-        if not email_match:
+    @staticmethod
+    def _to_pem(cert: str) -> str | None:
+        cert = cert.strip()
+        if not cert:
             return None
-        email = email_match.group(1)
+        if "-----BEGIN CERTIFICATE-----" in cert:
+            return cert
+        # Bare base64 DER certificate: wrap it into PEM form.
+        body = re.sub(r"\s+", "", cert)
+        if not body:
+            return None
+        lines = [body[i : i + 64] for i in range(0, len(body), 64)]
+        return "-----BEGIN CERTIFICATE-----\n" + "\n".join(lines) + "\n-----END CERTIFICATE-----\n"
 
-        first_name = ""
-        last_name = ""
+    def _verify_signature(self, xml: str) -> etree._Element | None:
+        if not self._config.certificate:
+            return None
+        pem = self._to_pem(self._config.certificate)
+        if pem is None:
+            return None
+        try:
+            verified = XMLVerifier().verify(
+                xml,
+                x509_cert=pem,
+                require_x509=True,
+            )
+            return verified.signed_xml
+        except Exception:
+            return None
+
+    @staticmethod
+    def _parse_time(value: str | None) -> datetime | None:
+        if not value:
+            return None
+        try:
+            return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
+        except ValueError:
+            return None
+
+    def _validate_conditions(self, root: etree._Element) -> bool:
+        ns = {
+            "saml": "urn:oasis:names:tc:SAML:2.0:assertion",
+            "samlp": "urn:oasis:names:tc:SAML:2.0:protocol",
+        }
+
+        # Assertion must be directed at us: Audience == our entity id.
+        audiences = root.findall(".//saml:Audience", ns)
+        if not audiences or not any(aud.text and aud.text.strip() == self._config.entity_id for aud in audiences):
+            return False
+
+        # SubjectConfirmation Recipient must be our ACS URL.
+        confirmations = root.findall(".//saml:SubjectConfirmationData", ns)
+        if not confirmations or not any(conf.get("Recipient") == self._config.sso_url for conf in confirmations):
+            return False
+
+        now = datetime.utcnow().replace(tzinfo=UTC)
+
+        # Time conditions: NotBefore / NotOnOrAfter on Conditions.
+        conditions = root.findall(".//saml:Conditions", ns)
+        for cond in conditions:
+            not_before = self._parse_time(cond.get("NotBefore"))
+            if not_before and now < not_before:
+                return False
+            not_on_or_after = self._parse_time(cond.get("NotOnOrAfter"))
+            if not_on_or_after and now >= not_on_or_after:
+                return False
+
+        # SubjectConfirmationData NotOnOrAfter (replay window).
+        for conf in confirmations:
+            deadline = self._parse_time(conf.get("NotOnOrAfter"))
+            if deadline and now >= deadline:
+                return False
+
+        # The response must reference one of the AuthnRequests we issued
+        # (replay protection). Missing InResponseTo is rejected.
+        in_response_to = root.get("InResponseTo")
+        if not in_response_to or in_response_to not in self._request_ids:
+            return False
+        self._request_ids.pop(in_response_to, None)
+        return True
+
+    def _parse_assertion(self, root: etree._Element) -> SSOSession | None:
+        ns = {"saml": "urn:oasis:names:tc:SAML:2.0:assertion"}
+
+        def attribute_value(oid: str) -> str:
+            for attr in root.findall(".//saml:Attribute", ns):
+                if attr.get("Name") == oid:
+                    value = attr.find("saml:AttributeValue", ns)
+                    if value is not None and value.text:
+                        return value.text.strip()
+            return ""
+
+        email = attribute_value(self._config.attribute_mapping.get("email", ""))
+        if not email:
+            return None
+
+        first_name = attribute_value(self._config.attribute_mapping.get("first_name", ""))
+        last_name = attribute_value(self._config.attribute_mapping.get("last_name", ""))
+        groups_oid = self._config.attribute_mapping.get("groups", "")
         groups: list[str] = []
+        if groups_oid:
+            for attr in root.findall(".//saml:Attribute", ns):
+                if attr.get("Name") == groups_oid:
+                    for value in attr.findall("saml:AttributeValue", ns):
+                        if value.text:
+                            groups.append(value.text.strip())
 
-        first_match = re.search(
-            rf'<saml:Attribute Name="{self._config.attribute_mapping.get("first_name", "")}">'
-            r'<saml:AttributeValue[^>]*>([^<]+)</saml:AttributeValue>'
-            r"</saml:Attribute>",
-            xml,
-        )
-        if first_match:
-            first_name = first_match.group(1)
-
-        last_match = re.search(
-            rf'<saml:Attribute Name="{self._config.attribute_mapping.get("last_name", "")}">'
-            r'<saml:AttributeValue[^>]*>([^<]+)</saml:AttributeValue>'
-            r"</saml:Attribute>",
-            xml,
-        )
-        if last_match:
-            last_name = last_match.group(1)
-
-        name_match = re.search('NameID[^>]*>([^<]+)<', xml)
-        name_id = name_match.group(1) if name_match else email
+        name_id = root.find(".//saml:NameID", ns)
+        name_id_text = name_id.text.strip() if name_id is not None and name_id.text else email
 
         roles = [self._config.default_role]
         for group in groups:
@@ -324,7 +492,7 @@ class SAMLManager:
 
         session = SSOSession(
             session_id=secrets.token_urlsafe(32),
-            user_id=name_id,
+            user_id=name_id_text,
             email=email,
             display_name=f"{first_name} {last_name}".strip() or email,
             provider=SSOProvider.SAML,

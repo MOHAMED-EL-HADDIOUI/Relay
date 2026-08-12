@@ -23,9 +23,13 @@ class Quota:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "name": self.name, "limit": self.limit, "used": self.used,
-            "remaining": self.remaining, "utilization": round(self.utilization, 4),
-            "period": self.period, "reset_at": self.reset_at,
+            "name": self.name,
+            "limit": self.limit,
+            "used": self.used,
+            "remaining": self.remaining,
+            "utilization": round(self.utilization, 4),
+            "period": self.period,
+            "reset_at": self.reset_at,
         }
 
 

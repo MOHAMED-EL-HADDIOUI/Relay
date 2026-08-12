@@ -4,7 +4,7 @@ import uuid
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
@@ -21,7 +21,7 @@ from app.reliability.circuit_breaker import CircuitBreakerRegistry
 from app.reliability.idempotency import IdempotencyGuard
 from app.secrets.manager import SecretsManager
 from app.security.auth import AuthManager
-from app.security.rbac import Permission, get_current_user, require_permission, security
+from app.security.rbac import Permission, get_current_user, require_permission, require_role, security
 from app.simulation.runner import SimulationRunner
 from app.simulation.scenarios import DEFAULT_SCENARIOS, ExpectedBehavior, Scenario
 
@@ -33,7 +33,7 @@ _PUBLIC_PATH_ENDINGS = ("/health", "/metrics")
 async def _require_authentication(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
-    x_api_key: str | None = None,
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> None:
     if request.url.path.endswith(_PUBLIC_PATH_ENDINGS):
         return
@@ -89,6 +89,7 @@ def init_v3(
 # ──────────────────────────────────────────────
 #  Request / Response Models
 # ──────────────────────────────────────────────
+
 
 class AgentRegisterRequest(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
@@ -180,6 +181,7 @@ class CheckpointSaveRequest(BaseModel):
 #  Agent Fleet Endpoints
 # ──────────────────────────────────────────────
 
+
 @router.get("/agents")
 async def list_agents() -> list[dict[str, Any]]:
     if not _registry:
@@ -242,7 +244,8 @@ async def deregister_agent(
 
 @router.patch("/agents/{agent_id}/status")
 async def update_agent_status(
-    agent_id: str, status: str,
+    agent_id: str,
+    status: str,
     user: dict = Depends(require_permission(Permission.TASK_CREATE)),
 ) -> dict[str, Any]:
     if not _registry:
@@ -274,9 +277,11 @@ async def fleet_overview() -> dict[str, Any]:
 #  Messaging Endpoints
 # ──────────────────────────────────────────────
 
+
 @router.get("/messages")
 async def list_messages(
-    agent_id: str | None = None, limit: int = 50,
+    agent_id: str | None = None,
+    limit: int = 50,
 ) -> list[dict[str, Any]]:
     if not _message_bus:
         raise HTTPException(500, "V3 not initialized")
@@ -339,7 +344,8 @@ async def message_stats() -> dict[str, Any]:
 
 @router.get("/messages/inbox/{agent_id}")
 async def get_agent_inbox(
-    agent_id: str, limit: int = 50,
+    agent_id: str,
+    limit: int = 50,
 ) -> list[dict[str, Any]]:
     if not _message_bus:
         raise HTTPException(500, "V3 not initialized")
@@ -363,6 +369,7 @@ async def get_agent_inbox(
 # ──────────────────────────────────────────────
 #  Governance Endpoints
 # ──────────────────────────────────────────────
+
 
 @router.get("/policies")
 async def list_policies() -> dict[str, Any]:
@@ -411,7 +418,10 @@ async def set_policy(
 
 @router.post("/policies/validate")
 async def validate_action(
-    agent_type: str, tool: str, action: str, cost: float = 0.0,
+    agent_type: str,
+    tool: str,
+    action: str,
+    cost: float = 0.0,
 ) -> dict[str, Any]:
     if not _policy_engine:
         raise HTTPException(500, "V3 not initialized")
@@ -421,6 +431,7 @@ async def validate_action(
 # ──────────────────────────────────────────────
 #  Budget Endpoints
 # ──────────────────────────────────────────────
+
 
 @router.get("/budgets")
 async def budget_report() -> dict[str, Any]:
@@ -453,7 +464,8 @@ async def record_budget_usage(
 
 @router.get("/budgets/check")
 async def check_budget(
-    agent_type: str, amount: float,
+    agent_type: str,
+    amount: float,
 ) -> dict[str, Any]:
     if not _budget_manager:
         raise HTTPException(500, "V3 not initialized")
@@ -478,9 +490,12 @@ async def monthly_usage(agent_type: str | None = None) -> dict[str, Any]:
 #  Shared Memory Endpoints
 # ──────────────────────────────────────────────
 
+
 @router.get("/shared-memory")
 async def list_shared_memory(
-    level: str | None = None, limit: int = 50,
+    level: str | None = None,
+    limit: int = 50,
+    user: dict = Depends(require_permission(Permission.MEMORY_READ)),
 ) -> list[dict[str, Any]]:
     if not _shared_memory:
         raise HTTPException(500, "V3 not initialized")
@@ -521,6 +536,7 @@ async def store_shared_memory(
 @router.post("/shared-memory/search")
 async def search_shared_memory(
     request: SharedMemorySearchRequest,
+    user: dict = Depends(require_permission(Permission.MEMORY_READ)),
 ) -> list[dict[str, Any]]:
     if not _shared_memory:
         raise HTTPException(500, "V3 not initialized")
@@ -553,7 +569,9 @@ async def delete_shared_memory(
 
 
 @router.get("/shared-memory/stats")
-async def shared_memory_stats() -> dict[str, Any]:
+async def shared_memory_stats(
+    user: dict = Depends(require_permission(Permission.MEMORY_READ)),
+) -> dict[str, Any]:
     if not _shared_memory:
         raise HTTPException(500, "V3 not initialized")
     return _shared_memory.get_stats()
@@ -563,8 +581,12 @@ async def shared_memory_stats() -> dict[str, Any]:
 #  Secrets Endpoints
 # ──────────────────────────────────────────────
 
+
 @router.get("/secrets")
-async def list_secrets(prefix: str = "") -> list[str]:
+async def list_secrets(
+    prefix: str = "",
+    user: dict = Depends(require_role("ADMIN")),
+) -> list[str]:
     if not _secrets_manager:
         raise HTTPException(500, "V3 not initialized")
     return await _secrets_manager.list_secrets(prefix)
@@ -573,7 +595,7 @@ async def list_secrets(prefix: str = "") -> list[str]:
 @router.post("/secrets")
 async def set_secret(
     request: SecretSetRequest,
-    user: dict = Depends(require_permission(Permission.TASK_CREATE)),
+    user: dict = Depends(require_role("ADMIN")),
 ) -> dict[str, Any]:
     if not _secrets_manager:
         raise HTTPException(500, "V3 not initialized")
@@ -584,7 +606,7 @@ async def set_secret(
 @router.delete("/secrets/{name}")
 async def delete_secret(
     name: str,
-    user: dict = Depends(require_permission(Permission.TASK_CREATE)),
+    user: dict = Depends(require_role("ADMIN")),
 ) -> dict[str, Any]:
     if not _secrets_manager:
         raise HTTPException(500, "V3 not initialized")
@@ -595,7 +617,10 @@ async def delete_secret(
 
 
 @router.get("/secrets/audit")
-async def secrets_audit(limit: int = 100) -> list[dict[str, Any]]:
+async def secrets_audit(
+    limit: int = 100,
+    user: dict = Depends(require_role("ADMIN")),
+) -> list[dict[str, Any]]:
     if not _secrets_manager:
         raise HTTPException(500, "V3 not initialized")
     return _secrets_manager.get_audit_log(limit)
@@ -604,6 +629,7 @@ async def secrets_audit(limit: int = 100) -> list[dict[str, Any]]:
 # ──────────────────────────────────────────────
 #  Reliability Endpoints
 # ──────────────────────────────────────────────
+
 
 @router.get("/circuit-breakers")
 async def list_circuit_breakers() -> dict[str, str]:
@@ -655,6 +681,7 @@ async def idempotency_stats() -> dict[str, Any]:
 #  Simulation Endpoints
 # ──────────────────────────────────────────────
 
+
 @router.get("/simulations/scenarios")
 async def list_scenarios() -> list[dict[str, Any]]:
     return [
@@ -694,10 +721,7 @@ async def run_simulation(
         "score": result.score,
         "total_duration_ms": result.total_duration_ms,
         "violations": result.violations,
-        "actions": [
-            {"agent_type": a.agent_type, "action": a.action, "success": a.success}
-            for a in result.actions
-        ],
+        "actions": [{"agent_type": a.agent_type, "action": a.action, "success": a.success} for a in result.actions],
     }
 
 
@@ -761,16 +785,14 @@ async def run_custom_simulation(
         "score": result.score,
         "total_duration_ms": result.total_duration_ms,
         "violations": result.violations,
-        "actions": [
-            {"agent_type": a.agent_type, "action": a.action, "success": a.success}
-            for a in result.actions
-        ],
+        "actions": [{"agent_type": a.agent_type, "action": a.action, "success": a.success} for a in result.actions],
     }
 
 
 # ──────────────────────────────────────────────
 #  Eval Endpoints
 # ──────────────────────────────────────────────
+
 
 @router.get("/evals/cases")
 async def list_eval_cases(category: str | None = None) -> list[dict[str, Any]]:
@@ -805,6 +827,7 @@ async def add_eval_case(
 #  V3 Health & Metrics
 # ──────────────────────────────────────────────
 
+
 @router.get("/health")
 async def v3_health() -> dict[str, Any]:
     return {
@@ -835,9 +858,7 @@ async def v3_metrics() -> dict[str, Any]:
     if _shared_memory:
         metrics["shared_memory"] = _shared_memory.get_stats()
     if _checkpoint_manager:
-        metrics["checkpoints"] = sum(
-            len(cps) for cps in _checkpoint_manager._checkpoints.values()
-        )
+        metrics["checkpoints"] = sum(len(cps) for cps in _checkpoint_manager._checkpoints.values())
     if _circuit_registry:
         metrics["circuit_breakers"] = _circuit_registry.all_states()
     return metrics

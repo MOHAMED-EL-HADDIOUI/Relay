@@ -74,13 +74,19 @@ class PluginBase(ABC):
         self._config = value
 
     @abstractmethod
-    def meta(self) -> PluginMeta:
-        ...
+    def meta(self) -> PluginMeta: ...
 
-    async def on_install(self) -> None: pass
-    async def on_enable(self) -> None: pass
-    async def on_disable(self) -> None: pass
-    async def on_uninstall(self) -> None: pass
+    async def on_install(self) -> None:
+        pass
+
+    async def on_enable(self) -> None:
+        pass
+
+    async def on_disable(self) -> None:
+        pass
+
+    async def on_uninstall(self) -> None:
+        pass
 
     def to_dict(self) -> dict[str, Any]:
         m = self.meta()
@@ -101,12 +107,10 @@ class AgentPlugin(PluginBase, ABC):
     """Plugin that provides a custom agent."""
 
     @abstractmethod
-    async def execute(self, task: str, context: dict[str, Any] | None = None) -> dict[str, Any]:
-        ...
+    async def execute(self, task: str, context: dict[str, Any] | None = None) -> dict[str, Any]: ...
 
     @abstractmethod
-    async def handle_message(self, message: Any) -> None:
-        ...
+    async def handle_message(self, message: Any) -> None: ...
 
 
 class ToolPlugin(PluginBase, ABC):
@@ -121,8 +125,7 @@ class ToolPlugin(PluginBase, ABC):
     def tool_description(self) -> str: ...
 
     @abstractmethod
-    async def execute(self, **kwargs: Any) -> dict[str, Any]:
-        ...
+    async def execute(self, **kwargs: Any) -> dict[str, Any]: ...
 
 
 class MemoryPlugin(PluginBase, ABC):
@@ -160,8 +163,7 @@ class EvaluatorPlugin(PluginBase, ABC):
     def evaluator_name(self) -> str: ...
 
     @abstractmethod
-    async def evaluate(self, result: Any, context: dict[str, Any]) -> dict[str, float]:
-        ...
+    async def evaluate(self, result: Any, context: dict[str, Any]) -> dict[str, float]: ...
 
 
 class PolicyPlugin(PluginBase, ABC):
@@ -172,5 +174,4 @@ class PolicyPlugin(PluginBase, ABC):
     def policy_name(self) -> str: ...
 
     @abstractmethod
-    async def validate(self, action: str, context: dict[str, Any]) -> bool:
-        ...
+    async def validate(self, action: str, context: dict[str, Any]) -> bool: ...

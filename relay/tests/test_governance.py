@@ -3,6 +3,7 @@ from app.governance.policies import AgentPolicy, PolicyEngine
 
 # === PolicyEngine ===
 
+
 def test_policy_engine_default():
     pe = PolicyEngine()
     policy = pe.get_policy("unknown_type")
@@ -55,10 +56,13 @@ def test_policy_requires_approval():
 
 def test_policy_validate():
     pe = PolicyEngine()
-    pe.set_policy(AgentPolicy(
-        agent_type="coding", allowed_tools=["python_exec"],
-        requires_approval_for=["deploy"],
-    ))
+    pe.set_policy(
+        AgentPolicy(
+            agent_type="coding",
+            allowed_tools=["python_exec"],
+            requires_approval_for=["deploy"],
+        )
+    )
     result = pe.validate("coding", "python_exec", "run analysis", 1.0)
     assert result["tool_allowed"] is True
     assert result["action_allowed"] is True
@@ -84,6 +88,7 @@ def test_load_default_policies():
 
 
 # === BudgetManager ===
+
 
 def test_budget_record_usage():
     bm = BudgetManager()

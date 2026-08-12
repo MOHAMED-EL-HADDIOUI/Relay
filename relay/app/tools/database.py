@@ -12,8 +12,9 @@ settings = get_settings()
 
 # Read-only statements the tool may execute by default. Anything else (DML,
 # DDL, multiple statements, comments that could smuggle statements) is refused
-# unless the caller explicitly opts into write access.
-_READ_ONLY_KEYWORDS = ("select", "explain", "show", "with", "describe", "pragma", "values")
+# unless the caller explicitly opts into write access. "with"/"values" are
+# intentionally absent: they can prefix or embed DML (e.g. data-modifying CTEs).
+_READ_ONLY_KEYWORDS = ("select", "explain", "show", "describe", "pragma")
 _BLOCKED_STATEMENTS = re.compile(
     r"\b(drop|truncate|delete|update|insert|alter|create|grant|revoke|copy|"
     r"attach|detach|vacuum|reindex|merge|replace|execute|call|load|"

@@ -113,16 +113,33 @@ class ReportGenerator:
     def generate_csv(self, result: BenchmarkResult) -> str:
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow([
-            "scenario_id", "category", "passed", "score",
-            "duration_ms", "latency_ms", "token_usage", "cost_usd", "error",
-        ])
+        writer.writerow(
+            [
+                "scenario_id",
+                "category",
+                "passed",
+                "score",
+                "duration_ms",
+                "latency_ms",
+                "token_usage",
+                "cost_usd",
+                "error",
+            ]
+        )
         for r in result.scenario_results:
-            writer.writerow([
-                r.scenario_id, r.category, r.passed, round(r.score, 4),
-                round(r.duration_ms, 1), round(r.latency_ms, 1),
-                r.token_usage, round(r.cost_usd, 6), r.error or "",
-            ])
+            writer.writerow(
+                [
+                    r.scenario_id,
+                    r.category,
+                    r.passed,
+                    round(r.score, 4),
+                    round(r.duration_ms, 1),
+                    round(r.latency_ms, 1),
+                    r.token_usage,
+                    round(r.cost_usd, 6),
+                    r.error or "",
+                ]
+            )
         return output.getvalue()
 
     def generate_html(self, result: BenchmarkResult, run: BenchmarkRun | None = None) -> str:
@@ -136,9 +153,9 @@ class ReportGenerator:
             category_rows += f"""
             <tr>
                 <td>{cat}</td>
-                <td>{stats['passed']}/{stats['total']}</td>
+                <td>{stats["passed"]}/{stats["total"]}</td>
                 <td>{acc:.1f}%</td>
-                <td>{stats['avg_score']:.4f}</td>
+                <td>{stats["avg_score"]:.4f}</td>
             </tr>"""
 
         scenario_rows = ""
@@ -152,7 +169,7 @@ class ReportGenerator:
                 <td style="font-weight:bold">{status}</td>
                 <td>{r.score:.4f}</td>
                 <td>{r.latency_ms:.0f}ms</td>
-                <td>{r.error or ''}</td>
+                <td>{r.error or ""}</td>
             </tr>"""
 
         return f"""<!DOCTYPE html>
@@ -180,7 +197,7 @@ class ReportGenerator:
 <body>
     <div class="container">
         <h1>RelayBench Report</h1>
-        <p class="subtitle">Run: {result.run_id} | {result.started_at.strftime('%Y-%m-%d %H:%M:%S')}</p>
+        <p class="subtitle">Run: {result.run_id} | {result.started_at.strftime("%Y-%m-%d %H:%M:%S")}</p>
 
         <div class="summary">
             <div class="card">

@@ -83,6 +83,7 @@ def test_shared_memory_stats():
 
 def test_shared_memory_cleanup_expired():
     from datetime import datetime, timedelta
+
     sm = SharedMemory()
     entry = sm.store("expires soon", metadata={"expires_at": (datetime.utcnow() - timedelta(seconds=1)).isoformat()})
     entry.expires_at = datetime.utcnow() - timedelta(seconds=1)

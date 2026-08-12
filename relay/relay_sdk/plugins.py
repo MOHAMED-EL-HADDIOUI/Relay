@@ -61,6 +61,7 @@ class PluginsClient:
             return self.list(page=page, page_size=page_size, **kwargs)
 
         import asyncio
+
         return asyncio.run(paginate_all(fetch, page_size=kwargs.get("page_size", 20)))  # type: ignore
 
 

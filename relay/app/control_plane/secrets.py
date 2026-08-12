@@ -25,10 +25,15 @@ class SecretRecord:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "org_id": self.org_id, "name": self.name,
-            "version": self.version, "provider": self.provider,
-            "created_at": self.created_at, "rotated_at": self.rotated_at,
-            "expires_at": self.expires_at, "access_count": self.access_count,
+            "id": self.id,
+            "org_id": self.org_id,
+            "name": self.name,
+            "version": self.version,
+            "provider": self.provider,
+            "created_at": self.created_at,
+            "rotated_at": self.rotated_at,
+            "expires_at": self.expires_at,
+            "access_count": self.access_count,
         }
 
 
@@ -44,8 +49,11 @@ class SecretManager:
         version = (existing.version + 1) if existing else 1
 
         rec = SecretRecord(
-            org_id=org_id, name=name, value_hash=hashlib.sha256(value.encode()).hexdigest(),
-            version=version, created_by=created_by,
+            org_id=org_id,
+            name=name,
+            value_hash=hashlib.sha256(value.encode()).hexdigest(),
+            version=version,
+            created_by=created_by,
         )
 
         if org_id not in self._secrets:

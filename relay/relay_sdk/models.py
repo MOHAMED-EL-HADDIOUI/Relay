@@ -13,6 +13,7 @@ T = TypeVar("T")
 
 # ── Enums ──────────────────────────────────────────────────────────────────
 
+
 class AgentStatus(StrEnum):
     ONLINE = "online"
     OFFLINE = "offline"
@@ -43,6 +44,7 @@ class RunStatus(StrEnum):
 
 # ── Pagination ─────────────────────────────────────────────────────────────
 
+
 class PaginatedResponse[T](BaseModel):
     items: list[T] = Field(default_factory=list)
     total: int = 0
@@ -52,6 +54,7 @@ class PaginatedResponse[T](BaseModel):
 
 
 # ── Agent models ───────────────────────────────────────────────────────────
+
 
 class Agent(BaseModel):
     id: str
@@ -82,6 +85,7 @@ class AgentCreate(BaseModel):
 
 
 # ── Workflow models ────────────────────────────────────────────────────────
+
 
 class WorkflowStep(BaseModel):
     id: str
@@ -130,6 +134,7 @@ class WorkflowImport(BaseModel):
 
 # ── Plugin models ──────────────────────────────────────────────────────────
 
+
 class Plugin(BaseModel):
     id: str
     name: str
@@ -143,6 +148,7 @@ class Plugin(BaseModel):
 
 
 # ── Control Plane models ───────────────────────────────────────────────────
+
 
 class Organization(BaseModel):
     id: str

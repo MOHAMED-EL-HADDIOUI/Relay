@@ -97,7 +97,7 @@ class TestParseKeyValuePairs:
         assert result["env"] == "prod"
 
     def test_json_values(self):
-        result = _parse_key_value_pairs(['count=42', 'flag=true'])
+        result = _parse_key_value_pairs(["count=42", "flag=true"])
         assert result["count"] == 42
         assert result["flag"] is True
 
@@ -111,6 +111,7 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_status
+
         args = argparse.Namespace(api_url="http://localhost:99999")
         cmd_status(args)
         captured = capsys.readouterr()
@@ -120,6 +121,7 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_agents_list
+
         args = argparse.Namespace(api_url="http://localhost:99999", format="table")
         cmd_agents_list(args)
         captured = capsys.readouterr()
@@ -130,6 +132,7 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_agents_status
+
         args = argparse.Namespace(api_url="http://localhost:99999")
         cmd_agents_status(args)
         captured = capsys.readouterr()
@@ -139,7 +142,10 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_agents_create
-        args = argparse.Namespace(name="test-agent", type="research", capabilities=None, api_url="http://localhost:99999")
+
+        args = argparse.Namespace(
+            name="test-agent", type="research", capabilities=None, api_url="http://localhost:99999"
+        )
         cmd_agents_create(args)
         captured = capsys.readouterr()
         # Either shows created or connection error
@@ -149,6 +155,7 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_agents_delete
+
         args = argparse.Namespace(name="test-agent", api_url="http://localhost:99999")
         cmd_agents_delete(args)
         captured = capsys.readouterr()
@@ -158,6 +165,7 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_workflows_list
+
         args = argparse.Namespace(api_url="http://localhost:99999", format="table")
         cmd_workflows_list(args)
         captured = capsys.readouterr()
@@ -167,6 +175,7 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_secrets_list
+
         args = argparse.Namespace()
         cmd_secrets_list(args)
         captured = capsys.readouterr()
@@ -176,6 +185,7 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_secrets_set
+
         args = argparse.Namespace(key="key1", value="value1")
         cmd_secrets_set(args)
         captured = capsys.readouterr()
@@ -185,6 +195,7 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_plugins_list
+
         args = argparse.Namespace(api_url="http://localhost:99999", format="table")
         cmd_plugins_list(args)
         captured = capsys.readouterr()
@@ -194,6 +205,7 @@ class TestCLICommands:
         import argparse
 
         from app.cli.main import cmd_policies_list
+
         args = argparse.Namespace()
         cmd_policies_list(args)
         captured = capsys.readouterr()

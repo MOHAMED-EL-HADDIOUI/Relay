@@ -48,7 +48,7 @@ async def test_openai_stream():
             self._lines = [
                 'data: {"choices": [{"delta": {"content": "Hi"}}]}',
                 'data: {"choices": [{"delta": {"content": " there"}}]}',
-                'data: [DONE]',
+                "data: [DONE]",
             ]
 
         async def __aenter__(self):

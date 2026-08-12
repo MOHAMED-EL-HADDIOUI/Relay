@@ -52,11 +52,17 @@ class Deployment:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "org_id": self.org_id, "project_id": self.project_id,
-            "workspace_id": self.workspace_id, "name": self.name,
-            "status": self.status.value, "version": self.version,
-            "agent_count": self.agent_count, "created_at": self.created_at,
-            "deployed_at": self.deployed_at, "error": self.error,
+            "id": self.id,
+            "org_id": self.org_id,
+            "project_id": self.project_id,
+            "workspace_id": self.workspace_id,
+            "name": self.name,
+            "status": self.status.value,
+            "version": self.version,
+            "agent_count": self.agent_count,
+            "created_at": self.created_at,
+            "deployed_at": self.deployed_at,
+            "error": self.error,
         }
 
     def can_transition(self, new_status: DeploymentStatus) -> bool:

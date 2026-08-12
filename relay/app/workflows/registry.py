@@ -74,16 +74,18 @@ class WorkflowRegistry:
         for _name, entry in self._workflows.items():
             if tag and tag not in entry["tags"]:
                 continue
-            results.append({
-                "id": entry["id"],
-                "name": entry["name"],
-                "version": entry["version"],
-                "description": entry["description"],
-                "tags": entry["tags"],
-                "author": entry["author"],
-                "usage_count": entry["usage_count"],
-                "steps_count": len(entry["workflow"].steps),
-            })
+            results.append(
+                {
+                    "id": entry["id"],
+                    "name": entry["name"],
+                    "version": entry["version"],
+                    "description": entry["description"],
+                    "tags": entry["tags"],
+                    "author": entry["author"],
+                    "usage_count": entry["usage_count"],
+                    "steps_count": len(entry["workflow"].steps),
+                }
+            )
         return results
 
     def remove(self, name: str) -> bool:

@@ -9,6 +9,16 @@ os.environ["RATE_LIMIT_ENABLED"] = "false"
 # Non-default signing key so the dev-secret fail-fast guard stays active in CI
 os.environ["SECRET_KEY"] = "test-secret-key-for-tests-with-32+bytes-length"
 
+# Non-default bootstrap admin credentials + DB URL so the startup fail-fast
+# guards for production defaults do not trip while exercising the API.
+os.environ["RELAY_ADMIN_USERNAME"] = "admin"
+os.environ["RELAY_ADMIN_PASSWORD"] = "test-admin-password"
+os.environ["DATABASE_URL"] = "postgresql+asyncpg://relay:testpass@localhost:5432/relay"
+
+# Tests exercise the unsandboxed execution path directly; production defaults
+# refuse it (fail closed).
+os.environ["ALLOW_UNSANDBOXED_EXECUTION"] = "true"
+
 from app.agent.planner import PlannerAgent
 from app.agent.router import ToolRouter
 from app.agent.state_machine import StateMachine

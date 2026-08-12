@@ -80,6 +80,7 @@ class StressRunner:
             return result
         except TimeoutError:
             from app.stress.models import StressResult
+
             return StressResult(
                 scenario_id=scenario.id,
                 scenario_type=scenario.scenario_type,
@@ -88,6 +89,7 @@ class StressRunner:
             )
         except Exception as e:
             from app.stress.models import StressResult
+
             return StressResult(
                 scenario_id=scenario.id,
                 scenario_type=scenario.scenario_type,

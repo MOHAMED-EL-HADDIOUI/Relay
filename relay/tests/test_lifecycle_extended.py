@@ -1,4 +1,3 @@
-
 import pytest
 
 from app.memory.lifecycle import MemoryLifecycle
@@ -11,22 +10,26 @@ class FakeVectorMemory:
 
     async def store(self, content, category="episodic", source_task_id=None, importance_score=0.5, metadata=None):
         from dataclasses import dataclass
+
         @dataclass
         class FakeEntry:
             id: str
             content: str
             category: str
+
         entry = FakeEntry(id=f"mem-{len(self.entries)}", content=content, category=category)
         self.entries.append(entry)
         return entry
 
     async def search(self, query, k=5, category=None):
         from dataclasses import dataclass
+
         @dataclass
         class FakeResult:
             content: str
             score: float
             metadata: dict
+
         return self.search_results[:k]
 
     async def cleanup_expired(self):
@@ -47,11 +50,13 @@ async def test_memory_lifecycle_retrieve():
     vm = FakeVectorMemory()
 
     from dataclasses import dataclass
+
     @dataclass
     class FR:
         content: str
         score: float
         metadata: dict
+
     vm.search_results = [FR("r1", 0.9, {}), FR("r2", 0.7, {})]
 
     lc = MemoryLifecycle(vector_memory=vm)

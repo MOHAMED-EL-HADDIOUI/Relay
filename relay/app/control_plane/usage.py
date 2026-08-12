@@ -33,8 +33,12 @@ class UsageRecord:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "org_id": self.org_id, "usage_type": self.usage_type.value,
-            "quantity": self.quantity, "total_cost": self.total_cost, "timestamp": self.timestamp,
+            "id": self.id,
+            "org_id": self.org_id,
+            "usage_type": self.usage_type.value,
+            "quantity": self.quantity,
+            "total_cost": self.total_cost,
+            "timestamp": self.timestamp,
         }
 
 
@@ -57,14 +61,19 @@ class UsageMeter:
     def record(self, org_id: str, usage_type: UsageType, quantity: float, deployment_id: str = "") -> UsageRecord:
         unit_cost = self.UNIT_COSTS.get(usage_type, 0.0)
         rec = UsageRecord(
-            org_id=org_id, deployment_id=deployment_id,
-            usage_type=usage_type, quantity=quantity,
-            unit_cost=unit_cost, total_cost=quantity * unit_cost,
+            org_id=org_id,
+            deployment_id=deployment_id,
+            usage_type=usage_type,
+            quantity=quantity,
+            unit_cost=unit_cost,
+            total_cost=quantity * unit_cost,
         )
         self._records.append(rec)
         return rec
 
-    def get_usage(self, org_id: str, usage_type: UsageType | None = None, since: float | None = None) -> list[UsageRecord]:
+    def get_usage(
+        self, org_id: str, usage_type: UsageType | None = None, since: float | None = None
+    ) -> list[UsageRecord]:
         recs = [r for r in self._records if r.org_id == org_id]
         if usage_type:
             recs = [r for r in recs if r.usage_type == usage_type]

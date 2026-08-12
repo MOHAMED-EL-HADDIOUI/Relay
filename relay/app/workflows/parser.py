@@ -105,8 +105,7 @@ class WorkflowParser:
         step_type = data.get("type", "agent")
         if step_type not in self.VALID_STEP_TYPES:
             raise WorkflowParseError(
-                f"Invalid step type '{step_type}' at step {index}. "
-                f"Must be one of: {self.VALID_STEP_TYPES}"
+                f"Invalid step type '{step_type}' at step {index}. Must be one of: {self.VALID_STEP_TYPES}"
             )
 
         step = StepDefinition(
@@ -172,9 +171,7 @@ class WorkflowParser:
         for step in workflow.steps:
             for dep in step.dependencies:
                 if dep not in step_ids:
-                    raise WorkflowParseError(
-                        f"Step '{step.id}' depends on unknown step '{dep}'"
-                    )
+                    raise WorkflowParseError(f"Step '{step.id}' depends on unknown step '{dep}'")
 
         self._check_cycles(workflow)
 

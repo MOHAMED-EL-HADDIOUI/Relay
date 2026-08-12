@@ -162,8 +162,10 @@ class PluginLifecycle:
         return list(self._history)
 
     def _log_transition(self, plugin_id: str, action: str) -> None:
-        self._history.append({
-            "plugin_id": plugin_id,
-            "action": action,
-            "timestamp": time.time(),
-        })
+        self._history.append(
+            {
+                "plugin_id": plugin_id,
+                "action": action,
+                "timestamp": time.time(),
+            }
+        )

@@ -163,14 +163,12 @@ async def get_metrics() -> dict:
         return {"error": "Executor not initialized"}
 
     from app.models.schemas import AgentState as _AS
+
     tasks = executor.task_store.list_all()
     total = len(tasks)
     completed = sum(1 for t in tasks if t["status"] == _AS.COMPLETED)
     failed = sum(1 for t in tasks if t["status"] == _AS.FAILED)
-    pending = sum(
-        1 for t in tasks
-        if t["status"] in (_AS.EXECUTING, _AS.PLANNING, _AS.WAITING_HUMAN_APPROVAL)
-    )
+    pending = sum(1 for t in tasks if t["status"] in (_AS.EXECUTING, _AS.PLANNING, _AS.WAITING_HUMAN_APPROVAL))
 
     return {
         "relay_tasks_total": total,

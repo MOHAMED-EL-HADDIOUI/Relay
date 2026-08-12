@@ -26,23 +26,23 @@ class WorkerCrashScenario(StressScenario):
 
         for task_id in range(20):
             try:
-                cp_id = checkpoint_mgr.save(f"crash-{task_id}", {
-                    "step": 1, "status": "running", "data": f"task-{task_id}"
-                })
+                cp_id = checkpoint_mgr.save(
+                    f"crash-{task_id}", {"step": 1, "status": "running", "data": f"task-{task_id}"}
+                )
 
                 if task_id % 3 == 0:
-                    checkpoint_mgr.save(f"crash-{task_id}", {
-                        "step": 2, "status": "running", "data": f"task-{task_id}-step2"
-                    })
+                    checkpoint_mgr.save(
+                        f"crash-{task_id}", {"step": 2, "status": "running", "data": f"task-{task_id}-step2"}
+                    )
                     restored = checkpoint_mgr.load_checkpoint(f"crash-{task_id}", cp_id)
                     if restored and restored.get("step") == 1:
                         tasks_recovered += 1
                     else:
                         tasks_failed += 1
                 else:
-                    checkpoint_mgr.save(f"crash-{task_id}", {
-                        "step": 1, "status": "completed", "data": f"task-{task_id}-done"
-                    })
+                    checkpoint_mgr.save(
+                        f"crash-{task_id}", {"step": 1, "status": "completed", "data": f"task-{task_id}-done"}
+                    )
                     tasks_completed += 1
 
                 metrics.record_success()

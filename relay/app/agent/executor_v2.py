@@ -57,11 +57,21 @@ class TaskStore:
     def create(self, task_id: str, task: str, created_by: str | None = None) -> dict[str, Any]:
         now = datetime.utcnow()
         entry = {
-            "task_id": task_id, "task": task, "status": AgentState.IDLE,
-            "plan": None, "current_step": 0, "completed_steps": [],
-            "result": None, "error": None, "created_by": created_by,
-            "priority": 0, "retry_count": 0,
-            "created_at": now, "updated_at": now, "started_at": None, "completed_at": None,
+            "task_id": task_id,
+            "task": task,
+            "status": AgentState.IDLE,
+            "plan": None,
+            "current_step": 0,
+            "completed_steps": [],
+            "result": None,
+            "error": None,
+            "created_by": created_by,
+            "priority": 0,
+            "retry_count": 0,
+            "created_at": now,
+            "updated_at": now,
+            "started_at": None,
+            "completed_at": None,
         }
         self._tasks[task_id] = entry
         return entry
@@ -141,7 +151,8 @@ class AgentExecutorV2:
         record_task_created()
         asyncio.create_task(self._process_task(task_id, request.task))
         return TaskResponse(
-            task_id=task_id, status=sm.state,
+            task_id=task_id,
+            status=sm.state,
             created_at=self.task_store.get(task_id)["created_at"],
             updated_at=self.task_store.get(task_id)["updated_at"],
         )
@@ -181,7 +192,10 @@ class AgentExecutorV2:
                         if step.risk_level in (RiskLevel.HIGH, RiskLevel.CRITICAL):
                             # Replan on failure
                             plan = await self.planner.replan(
-                                task, completed_steps, step.id, result.get("error"),
+                                task,
+                                completed_steps,
+                                step.id,
+                                result.get("error"),
                                 previous_plan=plan,
                             )
                             continue
@@ -211,7 +225,8 @@ class AgentExecutorV2:
                 await sm.transition(AgentState.COMPLETED, "Done")
                 duration_ms = (time.time() - start_time) * 1000
                 self.task_store.update(
-                    task_id, status=AgentState.COMPLETED,
+                    task_id,
+                    status=AgentState.COMPLETED,
                     result=str(result) if result else "Done",
                     completed_at=datetime.utcnow(),
                 )
@@ -230,10 +245,15 @@ class AgentExecutorV2:
 
         if self.permission_checker.requires_approval(risk_level):
             from app.tracing.spans import approval_span
+
             async with approval_span(task_id, risk_level.value):
                 self.approval_manager.create_approval_request(
-                    task_id=task_id, step_id=step.id, action=step.action,
-                    tool=step.tool, risk_level=risk_level, details=step.parameters,
+                    task_id=task_id,
+                    step_id=step.id,
+                    action=step.action,
+                    tool=step.tool,
+                    risk_level=risk_level,
+                    details=step.parameters,
                 )
                 decision = await self.approval_manager.wait_for_approval(task_id)
                 if decision.decision != "approve":
@@ -261,9 +281,13 @@ class AgentExecutorV2:
 
             duration_ms = (time.time() - start_time) * 1000
             trace_event = log_tool_call(
-                task_id=task_id, step=step.id, tool=step.tool,
-                input_data=step.parameters, output_data=result,
-                duration_ms=duration_ms, success=result.get("status") == "success",
+                task_id=task_id,
+                step=step.id,
+                tool=step.tool,
+                input_data=step.parameters,
+                output_data=result,
+                duration_ms=duration_ms,
+                success=result.get("status") == "success",
             )
             self.trace_store.record_event(trace_event)
             metrics_tool_call(step.tool.value, duration_ms, result.get("status") == "success")
@@ -273,9 +297,14 @@ class AgentExecutorV2:
         except Exception as e:
             duration_ms = (time.time() - start_time) * 1000
             trace_event = log_tool_call(
-                task_id=task_id, step=step.id, tool=step.tool,
-                input_data=step.parameters, output_data={},
-                duration_ms=duration_ms, success=False, error=str(e),
+                task_id=task_id,
+                step=step.id,
+                tool=step.tool,
+                input_data=step.parameters,
+                output_data={},
+                duration_ms=duration_ms,
+                success=False,
+                error=str(e),
             )
             self.trace_store.record_event(trace_event)
             step.status = "failed"
@@ -287,10 +316,15 @@ class AgentExecutorV2:
             return None
         sm = self._get_sm(task_id)
         return TaskDetail(
-            task_id=data["task_id"], task=data["task"], status=sm.state,
-            plan=data["plan"], current_step=data["current_step"],
-            completed_steps=data["completed_steps"], result=data["result"],
-            error=data["error"], created_at=data["created_at"],
+            task_id=data["task_id"],
+            task=data["task"],
+            status=sm.state,
+            plan=data["plan"],
+            current_step=data["current_step"],
+            completed_steps=data["completed_steps"],
+            result=data["result"],
+            error=data["error"],
+            created_at=data["created_at"],
             updated_at=data["updated_at"],
         )
 

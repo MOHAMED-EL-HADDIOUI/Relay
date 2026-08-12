@@ -46,10 +46,13 @@ class ApprovalPolicy:
             if pattern in action.lower():
                 return policy
 
-        return tool_policies.get("default", {
-            "approval_required": False,
-            "risk_level": "LOW",
-        })
+        return tool_policies.get(
+            "default",
+            {
+                "approval_required": False,
+                "risk_level": "LOW",
+            },
+        )
 
     def requires_approval(self, tool: str, action: str) -> bool:
         result = self.check(tool, action)

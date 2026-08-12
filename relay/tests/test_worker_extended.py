@@ -1,4 +1,3 @@
-
 import pytest
 
 from app.runtime.worker import AgentWorker, QueuedTask, TaskQueue
@@ -77,6 +76,7 @@ def test_task_queue_get_dead_letters():
 async def test_agent_worker_stats():
     async def mock_executor(task_id, desc):
         pass
+
     worker = AgentWorker(executor_fn=mock_executor, max_concurrent=2, poll_interval=0.01)
     assert worker.stats["processed"] == 0
     assert worker.stats["failed"] == 0
@@ -86,6 +86,7 @@ async def test_agent_worker_stats():
 @pytest.mark.asyncio
 async def test_agent_worker_execute_task():
     results = []
+
     async def mock_executor(task_id, desc):
         results.append(task_id)
 

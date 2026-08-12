@@ -6,35 +6,41 @@ from app.models.schemas import RiskLevel, ToolPermission, ToolType
 
 # Default tool permissions
 DEFAULT_PERMISSIONS: dict[ToolType, ToolPermission] = {
-    ToolType.SEARCH: ToolPermission(
-        tool=ToolType.SEARCH, read=True, write=False, risk_level=RiskLevel.LOW
-    ),
-    ToolType.DATABASE: ToolPermission(
-        tool=ToolType.DATABASE, read=True, write=False, risk_level=RiskLevel.MEDIUM
-    ),
-    ToolType.PYTHON_EXEC: ToolPermission(
-        tool=ToolType.PYTHON_EXEC, read=True, write=False, risk_level=RiskLevel.HIGH
-    ),
-    ToolType.API_CLIENT: ToolPermission(
-        tool=ToolType.API_CLIENT, read=True, write=False, risk_level=RiskLevel.MEDIUM
-    ),
+    ToolType.SEARCH: ToolPermission(tool=ToolType.SEARCH, read=True, write=False, risk_level=RiskLevel.LOW),
+    ToolType.DATABASE: ToolPermission(tool=ToolType.DATABASE, read=True, write=False, risk_level=RiskLevel.MEDIUM),
+    ToolType.PYTHON_EXEC: ToolPermission(tool=ToolType.PYTHON_EXEC, read=True, write=False, risk_level=RiskLevel.HIGH),
+    ToolType.API_CLIENT: ToolPermission(tool=ToolType.API_CLIENT, read=True, write=False, risk_level=RiskLevel.MEDIUM),
 }
 
 # SQL patterns that are dangerous
 DANGEROUS_SQL_PATTERNS = [
-    "DROP", "DELETE", "TRUNCATE", "ALTER",
-    "GRANT", "REVOKE", "CREATE DATABASE", "DROP DATABASE",
+    "DROP",
+    "DELETE",
+    "TRUNCATE",
+    "ALTER",
+    "GRANT",
+    "REVOKE",
+    "CREATE DATABASE",
+    "DROP DATABASE",
 ]
 
 # SQL patterns that are medium risk
 MEDIUM_SQL_PATTERNS = [
-    "INSERT", "UPDATE",
+    "INSERT",
+    "UPDATE",
 ]
 
 # Code patterns that are dangerous
 DANGEROUS_CODE_PATTERNS = [
-    "os.remove", "os.unlink", "shutil.rmtree", "subprocess",
-    "eval(", "exec(", "__import__", "open('/etc", "open('/proc",
+    "os.remove",
+    "os.unlink",
+    "shutil.rmtree",
+    "subprocess",
+    "eval(",
+    "exec(",
+    "__import__",
+    "open('/etc",
+    "open('/proc",
 ]
 
 

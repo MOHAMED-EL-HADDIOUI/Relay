@@ -16,8 +16,11 @@ class MultiAgentTaskDecomposition(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=2, expected_steps_max=5)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         engine = context.get("collaboration_engine")
@@ -38,11 +41,15 @@ class MultiAgentMessageBus(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=2, expected_steps_max=2)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         from app.messaging.protocol import AgentMessage, MessageBus
+
         bus = MessageBus()
         msg = AgentMessage(sender="bench", receiver="target", payload={"content": "hello"})
         await bus.send(msg)
@@ -61,8 +68,11 @@ class MultiAgentGovernance(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=1, expected_steps_max=1)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         engine = context["policy_engine"]

@@ -27,8 +27,15 @@ def test_root(client):
 
 
 def test_docs(client):
-    r = client.get("/docs")
-    assert r.status_code == 200
+    # Interactive docs are exposed only in debug builds; elsewhere they are
+    # disabled so the API surface is not advertised.
+    settings = get_settings()
+    if settings.DEBUG:
+        r = client.get("/docs")
+        assert r.status_code == 200
+    else:
+        r = client.get("/docs")
+        assert r.status_code == 404
 
 
 def test_v1_health(client):

@@ -86,13 +86,27 @@ class HookRegistry:
     def list_hooks(self, hook_point: HookPoint | None = None) -> list[dict[str, Any]]:
         if hook_point:
             return [
-                {"hook_id": h.hook_id, "plugin_id": h.plugin_id, "hook_point": h.hook_point.value, "priority": h.priority, "enabled": h.enabled}
+                {
+                    "hook_id": h.hook_id,
+                    "plugin_id": h.plugin_id,
+                    "hook_point": h.hook_point.value,
+                    "priority": h.priority,
+                    "enabled": h.enabled,
+                }
                 for h in self._hooks.get(hook_point, [])
             ]
         result = []
         for _point, hooks in self._hooks.items():
             for h in hooks:
-                result.append({"hook_id": h.hook_id, "plugin_id": h.plugin_id, "hook_point": h.hook_point.value, "priority": h.priority, "enabled": h.enabled})
+                result.append(
+                    {
+                        "hook_id": h.hook_id,
+                        "plugin_id": h.plugin_id,
+                        "hook_point": h.hook_point.value,
+                        "priority": h.priority,
+                        "enabled": h.enabled,
+                    }
+                )
         return result
 
     def enable_hook(self, hook_id: str) -> bool:

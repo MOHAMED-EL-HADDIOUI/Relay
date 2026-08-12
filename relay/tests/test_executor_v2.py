@@ -80,6 +80,7 @@ async def test_get_task_none():
 async def test_get_trace_empty():
     ex = AgentExecutorV2.__new__(AgentExecutorV2)
     from app.tracing.logger import TraceStore
+
     ex.trace_store = TraceStore()
     result = ex.get_trace("task-1")
     assert result == []
@@ -89,6 +90,7 @@ async def test_get_trace_empty():
 async def test_get_transitions_empty():
     ex = AgentExecutorV2.__new__(AgentExecutorV2)
     from app.tracing.logger import TraceStore
+
     ex.trace_store = TraceStore()
     result = ex.get_transitions("task-1")
     assert result == []
@@ -124,6 +126,7 @@ async def test_execute_step_unknown_tool():
     from app.agent.state_machine import StateMachine
     from app.models.schemas import PlanStep, ToolType
     from app.tracing.logger import TraceStore
+
     step = PlanStep(id=1, action="test", tool=ToolType.API_CLIENT)
     sm = StateMachine("t1", TraceStore())
 

@@ -16,11 +16,15 @@ class AgentRegistration(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=2, expected_steps_max=2)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         from app.agents.base import AgentConfig, AgentType, BaseAgent
+
         registry = context["agent_registry"]
 
         class DummyAgent(BaseAgent):
@@ -47,8 +51,11 @@ class AgentCapabilityMatch(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=1, expected_steps_max=1)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         matcher = context["capability_matcher"]
@@ -67,8 +74,11 @@ class AgentFleetOverview(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=1, expected_steps_max=1)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         registry = context["agent_registry"]

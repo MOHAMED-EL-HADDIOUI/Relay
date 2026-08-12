@@ -85,9 +85,11 @@ async def test_supervisor_execute_with_mock():
     s.register_agent(r)
 
     mock_llm = MagicMock()
-    mock_llm.generate = AsyncMock(return_value=MagicMock(
-        content='{"plan": [{"agent_type": "research", "task": "search AI news", "dependencies": [], "priority": 1}], "strategy": "research first"}'
-    ))
+    mock_llm.generate = AsyncMock(
+        return_value=MagicMock(
+            content='{"plan": [{"agent_type": "research", "task": "search AI news", "dependencies": [], "priority": 1}], "strategy": "research first"}'
+        )
+    )
     s._llm = mock_llm
 
     result = await s.execute("find AI news")
@@ -116,9 +118,11 @@ async def test_supervisor_execute_no_agent():
     s = SupervisorAgent()
 
     mock_llm = MagicMock()
-    mock_llm.generate = AsyncMock(return_value=MagicMock(
-        content='{"plan": [{"agent_type": "nonexistent", "task": "do something", "dependencies": [], "priority": 1}], "strategy": "fallback"}'
-    ))
+    mock_llm.generate = AsyncMock(
+        return_value=MagicMock(
+            content='{"plan": [{"agent_type": "nonexistent", "task": "do something", "dependencies": [], "priority": 1}], "strategy": "fallback"}'
+        )
+    )
     s._llm = mock_llm
 
     result = await s.execute("test task")

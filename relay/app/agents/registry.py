@@ -78,7 +78,8 @@ class AgentRegistry:
     def search(self, query: str) -> list[dict[str, Any]]:
         query_lower = query.lower()
         return [
-            a for a in self._agents.values()
+            a
+            for a in self._agents.values()
             if query_lower in a["name"].lower()
             or query_lower in a.get("description", "").lower()
             or any(query_lower in c["name"].lower() for c in a.get("capabilities", []))

@@ -44,9 +44,11 @@ class ReliabilityScore:
         return (completed / len(report.results)) * 100
 
     def _recovery(self, report: StressReport) -> float:
-        chaos_results = [r for r in report.results if r.scenario_type.value in (
-            "database_chaos", "redis_failure", "worker_crash", "llm_fallback"
-        )]
+        chaos_results = [
+            r
+            for r in report.results
+            if r.scenario_type.value in ("database_chaos", "redis_failure", "worker_crash", "llm_fallback")
+        ]
         if not chaos_results:
             return 100.0
         recovered = sum(1 for r in chaos_results if r.status == StressStatus.COMPLETED)
@@ -58,9 +60,11 @@ class ReliabilityScore:
         return (completed / total * 100) if total > 0 else 0.0
 
     def _failure_handling(self, report: StressReport) -> float:
-        failure_scenarios = [r for r in report.results if r.scenario_type.value in (
-            "database_chaos", "redis_failure", "llm_fallback", "network_chaos"
-        )]
+        failure_scenarios = [
+            r
+            for r in report.results
+            if r.scenario_type.value in ("database_chaos", "redis_failure", "llm_fallback", "network_chaos")
+        ]
         if not failure_scenarios:
             return 100.0
         scores = []

@@ -30,10 +30,15 @@ class Invoice:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "org_id": self.org_id, "status": self.status.value,
-            "base_cost": self.base_cost, "usage_cost": self.usage_cost,
-            "overage_cost": self.overage_cost, "total_cost": self.total_cost,
-            "period_start": self.period_start, "period_end": self.period_end,
+            "id": self.id,
+            "org_id": self.org_id,
+            "status": self.status.value,
+            "base_cost": self.base_cost,
+            "usage_cost": self.usage_cost,
+            "overage_cost": self.overage_cost,
+            "total_cost": self.total_cost,
+            "period_start": self.period_start,
+            "period_end": self.period_end,
         }
 
 
@@ -49,13 +54,19 @@ class BillingEngine:
     def __init__(self) -> None:
         self._invoices: dict[str, list[Invoice]] = {}
 
-    def create_invoice(self, org_id: str, plan: str, usage_cost: float, period_start: float, period_end: float) -> Invoice:
+    def create_invoice(
+        self, org_id: str, plan: str, usage_cost: float, period_start: float, period_end: float
+    ) -> Invoice:
         pricing = PLAN_PRICING.get(plan, PLAN_PRICING["free"])
         base = pricing["base"]
         overage = max(0, usage_cost - base * 0.5)
         inv = Invoice(
-            org_id=org_id, period_start=period_start, period_end=period_end,
-            base_cost=base, usage_cost=usage_cost, overage_cost=overage,
+            org_id=org_id,
+            period_start=period_start,
+            period_end=period_end,
+            base_cost=base,
+            usage_cost=usage_cost,
+            overage_cost=overage,
             total_cost=base + usage_cost + overage,
         )
         if org_id not in self._invoices:

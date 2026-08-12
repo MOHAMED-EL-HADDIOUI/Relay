@@ -21,8 +21,11 @@ class PlanningAccuracyEasy(BenchmarkScenario):
             expected_tokens_max=2000,
         )
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         planner = context["planner"]
@@ -46,8 +49,11 @@ class PlanningAccuracyMedium(BenchmarkScenario):
             expected_tokens_max=3000,
         )
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         planner = context["planner"]
@@ -71,12 +77,17 @@ class PlanningAccuracyHard(BenchmarkScenario):
             expected_tokens_max=4000,
         )
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         planner = context["planner"]
-        plan = await planner.plan("Deploy application: run tests, build artifact, push to registry, update config, notify team")
+        plan = await planner.plan(
+            "Deploy application: run tests, build artifact, push to registry, update config, notify team"
+        )
         return {"plan": plan, "steps": len(plan.steps), "tools": [s.tool.value for s in plan.steps]}
 
 
@@ -95,8 +106,11 @@ class ReplanningOnFailure(BenchmarkScenario):
             must_succeed=True,
         )
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         planner = context["planner"]

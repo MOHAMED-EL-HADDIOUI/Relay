@@ -35,8 +35,11 @@ class User:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "email": self.email, "name": self.name,
-            "status": self.status.value, "created_at": self.created_at,
+            "id": self.id,
+            "email": self.email,
+            "name": self.name,
+            "status": self.status.value,
+            "created_at": self.created_at,
             "last_login": self.last_login,
         }
 
@@ -52,6 +55,8 @@ class OrgMembership:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "user_id": self.user_id, "org_id": self.org_id,
-            "role": self.role.value, "joined_at": self.joined_at,
+            "user_id": self.user_id,
+            "org_id": self.org_id,
+            "role": self.role.value,
+            "joined_at": self.joined_at,
         }

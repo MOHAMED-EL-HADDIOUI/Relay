@@ -2,25 +2,44 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.bench.models import BenchmarkResult, ScenarioResult
 from app.bench.reports.generator import ReportGenerator
 from app.bench.runner import BenchmarkRunner
 from app.bench.scenarios import ALL_SCENARIOS
+from app.security.rbac import Permission, require_permission
 
-router = APIRouter(prefix="/api/v3/bench", tags=["bench"])
+router = APIRouter(
+    prefix="/api/v3/bench", tags=["bench"], dependencies=[Depends(require_permission(Permission.METRICS_READ))]
+)
 
 # In-memory store of completed benchmark runs. No persistence is claimed; a
 # process restart clears history.
 _runs: dict[str, BenchmarkResult] = {}
 
+# Cap held runs so an unbounded attacker-created store cannot grow without limit.
+_MAX_RUNS = 200
+
+
+def _store_run(result: BenchmarkResult) -> None:
+    _runs[result.run_id] = result
+    while len(_runs) > _MAX_RUNS:
+        oldest = next(iter(_runs))
+        del _runs[oldest]
+
+
 _REPORT_GENERATOR = ReportGenerator()
 
 _DEFAULT_CATEGORIES = [
-    "planning", "routing", "safety", "memory", "agent_selection",
-    "multi_agent", "reliability",
+    "planning",
+    "routing",
+    "safety",
+    "memory",
+    "agent_selection",
+    "multi_agent",
+    "reliability",
 ]
 
 
@@ -40,6 +59,7 @@ def _mock_context() -> dict[str, Any]:
     from unittest.mock import AsyncMock, MagicMock
 
     from app.tracing.logger import TraceStore
+
     return {
         "planner": AsyncMock(),
         "router": AsyncMock(),
@@ -101,10 +121,12 @@ async def list_categories() -> dict[str, Any]:
         if s.category.value in seen:
             continue
         seen.add(s.category.value)
-        categories.append({
-            "name": s.category.value,
-            "description": f"{s.category.value} benchmark scenarios",
-        })
+        categories.append(
+            {
+                "name": s.category.value,
+                "description": f"{s.category.value} benchmark scenarios",
+            }
+        )
     return {"categories": categories}
 
 
@@ -137,7 +159,7 @@ async def run_benchmark(req: BenchRunRequest) -> dict[str, Any]:
         categories = [c for c in req.categories if c in valid]
         result = await runner.run_all(categories=categories or None)
 
-    _runs[result.run_id] = result
+    _store_run(result)
 
     summary = _serialize_result(result)
     return {
@@ -207,9 +229,7 @@ async def get_scores() -> dict[str, Any]:
             "run_id": latest.run_id,
             "overall_accuracy": latest.accuracy,
             "avg_score": latest.avg_score,
-            "per_category": {
-                cat: round(sum(v) / len(v), 4) for cat, v in category_scores.items()
-            },
+            "per_category": {cat: round(sum(v) / len(v), 4) for cat, v in category_scores.items()},
         },
         "runs": len(_runs),
     }

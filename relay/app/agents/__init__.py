@@ -10,8 +10,17 @@ from app.agents.specialists import (
 from app.agents.supervisor import SupervisorAgent
 
 __all__ = [
-    "BaseAgent", "AgentConfig", "AgentType", "AgentStatus", "AgentCapability", "AgentState",
+    "BaseAgent",
+    "AgentConfig",
+    "AgentType",
+    "AgentStatus",
+    "AgentCapability",
+    "AgentState",
     "SupervisorAgent",
-    "ResearchAgent", "CodingAgent", "DataAgent", "DevOpsAgent", "SecurityAgent",
+    "ResearchAgent",
+    "CodingAgent",
+    "DataAgent",
+    "DevOpsAgent",
+    "SecurityAgent",
     "create_default_agents",
 ]

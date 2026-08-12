@@ -3,11 +3,28 @@ from __future__ import annotations
 import asyncio
 import os
 import uuid
+import weakref
 from typing import Any
 
 import structlog
 
 logger = structlog.get_logger("relay.sandbox")
+
+# Global cap on concurrent containerized executions across all SandboxPool
+# instances, per event loop. Per-pool limits would not bound a fleet of pools.
+_GLOBAL_MAX_CONCURRENT = 8
+_GLOBAL_SEMAPHORES: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _global_semaphore() -> asyncio.Semaphore:
+    loop = asyncio.get_event_loop()
+    sem = _GLOBAL_SEMAPHORES.get(loop)
+    if sem is None:
+        sem = asyncio.Semaphore(_GLOBAL_MAX_CONCURRENT)
+        _GLOBAL_SEMAPHORES[loop] = sem
+    return sem
 
 
 class DockerSandbox:
@@ -29,17 +46,31 @@ class DockerSandbox:
         container_name = f"relay-sandbox-{uuid.uuid4().hex[:12]}"
 
         docker_cmd = [
-            "docker", "run",
-            "--name", container_name,
+            "docker",
+            "run",
+            "--name",
+            container_name,
             "--rm",
-            "--cpu", self._cpu_limit,
-            "--memory", self._memory_limit,
-            "--network", "none" if not self._network_enabled else "bridge",
+            "--cpu",
+            self._cpu_limit,
+            "--memory",
+            self._memory_limit,
+            "--pids-limit",
+            "64",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges",
+            "--network",
+            "none" if not self._network_enabled else "bridge",
             "--read-only",
-            "--tmpfs", "/tmp:size=64m",  # nosec B108 - container-internal /tmp, not host
-            "-v", f"{self._get_code_dir(code)}:/code/script.py:ro",
+            "--tmpfs",
+            "/tmp:size=64m",  # nosec B108 - container-internal /tmp, not host
+            "-v",
+            f"{self._get_code_dir(code)}:/code/script.py:ro",
             "python:3.12-slim",
-            "python", "/code/script.py",
+            "python",
+            "/code/script.py",
         ]
 
         try:
@@ -50,9 +81,7 @@ class DockerSandbox:
             )
 
             try:
-                stdout, stderr = await asyncio.wait_for(
-                    proc.communicate(), timeout=self._timeout
-                )
+                stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=self._timeout)
             except TimeoutError:
                 proc.kill()
                 await self._cleanup_container(container_name)
@@ -73,8 +102,8 @@ class DockerSandbox:
             return {
                 "status": "error",
                 "error": "Docker sandbox unavailable (docker binary not found); execution refused. "
-                         "Run the API in an environment with Docker, or use the explicit "
-                         "`_fallback_execute` only for development.",
+                "Run the API in an environment with Docker, or use the explicit "
+                "`_fallback_execute` only for development.",
             }
         except Exception as e:
             return {"status": "error", "error": str(e)}
@@ -83,6 +112,7 @@ class DockerSandbox:
 
     def _get_code_dir(self, code: str) -> str:
         import tempfile
+
         tmp_dir = tempfile.mkdtemp(prefix="relay-sandbox-")  # nosec B108
         script_path = os.path.join(tmp_dir, "script.py")
         with open(script_path, "w") as f:
@@ -92,7 +122,10 @@ class DockerSandbox:
     async def _cleanup_container(self, container_name: str) -> None:
         try:
             proc = await asyncio.create_subprocess_exec(
-                "docker", "rm", "-f", container_name,
+                "docker",
+                "rm",
+                "-f",
+                container_name,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
             )
@@ -102,20 +135,20 @@ class DockerSandbox:
 
     async def _fallback_execute(self, code: str) -> dict[str, Any]:
         import tempfile
+
         with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write(code)
             temp_path = f.name
 
         try:
             proc = await asyncio.create_subprocess_exec(
-                "python", temp_path,
+                "python",
+                temp_path,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
             try:
-                stdout, stderr = await asyncio.wait_for(
-                    proc.communicate(), timeout=self._timeout
-                )
+                stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=self._timeout)
             except TimeoutError:
                 proc.kill()
                 return {"status": "error", "error": f"Timed out after {self._timeout}s"}
@@ -138,6 +171,6 @@ class SandboxPool:
         self._active: dict[str, DockerSandbox] = {}
 
     async def execute(self, code: str, **kwargs: Any) -> dict[str, Any]:
-        async with self._semaphore:
+        async with self._semaphore, _global_semaphore():
             sandbox = DockerSandbox(**kwargs)
             return await sandbox.execute(code)

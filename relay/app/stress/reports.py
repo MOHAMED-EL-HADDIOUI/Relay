@@ -110,12 +110,12 @@ class StressReportGenerator:
 <body>
     <div class="container">
         <h1>Relay Reliability Report</h1>
-        <p class="subtitle">Run: {report.run_id} | {report.started_at.strftime('%Y-%m-%d %H:%M:%S')}</p>
+        <p class="subtitle">Run: {report.run_id} | {report.started_at.strftime("%Y-%m-%d %H:%M:%S")}</p>
 
         <div class="hero">
             <div class="score">{overall:.0f}</div>
             <div class="grade">{grade}</div>
-            <div class="interpretation">{score.get('interpretation', '')}</div>
+            <div class="interpretation">{score.get("interpretation", "")}</div>
         </div>
 
         <div class="scores">

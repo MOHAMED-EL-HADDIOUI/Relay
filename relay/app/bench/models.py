@@ -116,7 +116,9 @@ class BenchmarkRun:
                 "total_tokens": self.results.total_tokens,
                 "total_cost_usd": self.results.total_cost_usd,
                 "avg_score": self.results.avg_score,
-            } if self.results else None,
+            }
+            if self.results
+            else None,
         }
 
 

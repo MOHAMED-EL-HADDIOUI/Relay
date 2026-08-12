@@ -27,9 +27,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._skip_paths = skip_paths or ["/health", "/docs", "/openapi.json", "/metrics"]
         settings = get_settings()
         self._enabled = settings.RATE_LIMIT_ENABLED
-        self._trusted_proxies = [
-            ipaddress.ip_network(cidr) for cidr in settings.TRUSTED_PROXIES
-        ]
+        self._trusted_proxies = [ipaddress.ip_network(cidr) for cidr in settings.TRUSTED_PROXIES]
 
     @staticmethod
     def _peer_is_trusted(peer: str | None, trusted: list[ipaddress.IPv4Network | ipaddress.IPv6Network]) -> bool:
@@ -71,11 +69,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if any(path.startswith(skip) for skip in self._skip_paths):
             return await call_next(request)
 
-        client_key = (
-            self._client_key(request)
-            if self._key_func is self._default_key
-            else self._key_func(request)
-        )
+        client_key = self._client_key(request) if self._key_func is self._default_key else self._key_func(request)
         api_key = request.headers.get("X-API-Key", "")
         if api_key:
             client_key = f"apikey:{api_key[:16]}"
@@ -84,6 +78,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if auth_header.startswith("Bearer "):
             token = auth_header[7:]
             from app.security.auth import AuthManager
+
             auth = AuthManager()
             payload = auth.decode_token(token)
             if payload:
@@ -111,50 +106,60 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             )
 
         response = await call_next(request)
-        response.headers["X-RateLimit-Limit-Minute"] = str(
-            self._limiter.get_config(client_key).requests_per_minute
-        )
-        response.headers["X-RateLimit-Remaining-Minute"] = str(
-            result.get("remaining_minute", 0)
-        )
+        response.headers["X-RateLimit-Limit-Minute"] = str(self._limiter.get_config(client_key).requests_per_minute)
+        response.headers["X-RateLimit-Remaining-Minute"] = str(result.get("remaining_minute", 0))
         return response
 
 
 def create_rate_limiter() -> RateLimiter:
-    limiter = RateLimiter(default_config=RateLimitConfig(
-        requests_per_minute=120,
-        requests_per_hour=5000,
-        requests_per_day=50000,
-        burst_size=20,
-        burst_window_seconds=1.0,
-    ))
+    limiter = RateLimiter(
+        default_config=RateLimitConfig(
+            requests_per_minute=120,
+            requests_per_hour=5000,
+            requests_per_day=50000,
+            burst_size=20,
+            burst_window_seconds=1.0,
+        )
+    )
 
-    limiter.configure("admin", RateLimitConfig(
-        requests_per_minute=300,
-        requests_per_hour=10000,
-        requests_per_day=100000,
-        burst_size=50,
-    ))
+    limiter.configure(
+        "admin",
+        RateLimitConfig(
+            requests_per_minute=300,
+            requests_per_hour=10000,
+            requests_per_day=100000,
+            burst_size=50,
+        ),
+    )
 
-    limiter.configure("api_read", RateLimitConfig(
-        requests_per_minute=120,
-        requests_per_hour=5000,
-        requests_per_day=50000,
-        burst_size=20,
-    ))
+    limiter.configure(
+        "api_read",
+        RateLimitConfig(
+            requests_per_minute=120,
+            requests_per_hour=5000,
+            requests_per_day=50000,
+            burst_size=20,
+        ),
+    )
 
-    limiter.configure("api_write", RateLimitConfig(
-        requests_per_minute=60,
-        requests_per_hour=2000,
-        requests_per_day=20000,
-        burst_size=10,
-    ))
+    limiter.configure(
+        "api_write",
+        RateLimitConfig(
+            requests_per_minute=60,
+            requests_per_hour=2000,
+            requests_per_day=20000,
+            burst_size=10,
+        ),
+    )
 
-    limiter.configure("llm_call", RateLimitConfig(
-        requests_per_minute=30,
-        requests_per_hour=500,
-        requests_per_day=5000,
-        burst_size=5,
-    ))
+    limiter.configure(
+        "llm_call",
+        RateLimitConfig(
+            requests_per_minute=30,
+            requests_per_hour=500,
+            requests_per_day=5000,
+            burst_size=5,
+        ),
+    )
 
     return limiter

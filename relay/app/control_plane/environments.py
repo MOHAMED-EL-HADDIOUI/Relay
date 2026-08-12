@@ -28,7 +28,11 @@ class Environment:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "org_id": self.org_id, "project_id": self.project_id,
-            "name": self.name, "env_type": self.env_type.value,
-            "approval_required": self.approval_required, "budget_limit": self.budget_limit,
+            "id": self.id,
+            "org_id": self.org_id,
+            "project_id": self.project_id,
+            "name": self.name,
+            "env_type": self.env_type.value,
+            "approval_required": self.approval_required,
+            "budget_limit": self.budget_limit,
         }

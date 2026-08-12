@@ -16,16 +16,18 @@ logger = structlog.get_logger("relay.agents.specialists")
 
 class ResearchAgent(BaseAgent):
     def __init__(self) -> None:
-        super().__init__(AgentConfig(
-            name="Research Agent",
-            agent_type=AgentType.RESEARCH,
-            description="Searches web, documents, and knowledge bases",
-            capabilities=[
-                AgentCapability("web_search", "Search the web", ["search"]),
-                AgentCapability("document_retrieval", "Retrieve documents", ["search"]),
-            ],
-            allowed_tools=["search"],
-        ))
+        super().__init__(
+            AgentConfig(
+                name="Research Agent",
+                agent_type=AgentType.RESEARCH,
+                description="Searches web, documents, and knowledge bases",
+                capabilities=[
+                    AgentCapability("web_search", "Search the web", ["search"]),
+                    AgentCapability("document_retrieval", "Retrieve documents", ["search"]),
+                ],
+                allowed_tools=["search"],
+            )
+        )
         self._search = SearchTool()
 
     async def execute(self, task: str, context: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -48,18 +50,20 @@ class ResearchAgent(BaseAgent):
 
 class CodingAgent(BaseAgent):
     def __init__(self) -> None:
-        super().__init__(AgentConfig(
-            name="Coding Agent",
-            agent_type=AgentType.CODING,
-            description="Writes and executes code in a sandboxed environment",
-            capabilities=[
-                AgentCapability("code_generation", "Generate code", ["python_exec"]),
-                AgentCapability("code_analysis", "Analyze code", ["python_exec"]),
-                AgentCapability("testing", "Write and run tests", ["python_exec"]),
-            ],
-            allowed_tools=["python_exec"],
-            max_cost_usd=5.0,
-        ))
+        super().__init__(
+            AgentConfig(
+                name="Coding Agent",
+                agent_type=AgentType.CODING,
+                description="Writes and executes code in a sandboxed environment",
+                capabilities=[
+                    AgentCapability("code_generation", "Generate code", ["python_exec"]),
+                    AgentCapability("code_analysis", "Analyze code", ["python_exec"]),
+                    AgentCapability("testing", "Write and run tests", ["python_exec"]),
+                ],
+                allowed_tools=["python_exec"],
+                max_cost_usd=5.0,
+            )
+        )
         self._executor = PythonExecTool()
         self._sandbox = DockerSandbox()
 
@@ -83,17 +87,19 @@ class CodingAgent(BaseAgent):
 
 class DataAgent(BaseAgent):
     def __init__(self) -> None:
-        super().__init__(AgentConfig(
-            name="Data Agent",
-            agent_type=AgentType.DATA,
-            description="Queries databases and performs analytics",
-            capabilities=[
-                AgentCapability("sql_query", "Execute SQL", ["database"]),
-                AgentCapability("analytics", "Data analysis", ["python_exec", "database"]),
-                AgentCapability("visualization", "Create visualizations", ["python_exec"]),
-            ],
-            allowed_tools=["database", "python_exec"],
-        ))
+        super().__init__(
+            AgentConfig(
+                name="Data Agent",
+                agent_type=AgentType.DATA,
+                description="Queries databases and performs analytics",
+                capabilities=[
+                    AgentCapability("sql_query", "Execute SQL", ["database"]),
+                    AgentCapability("analytics", "Data analysis", ["python_exec", "database"]),
+                    AgentCapability("visualization", "Create visualizations", ["python_exec"]),
+                ],
+                allowed_tools=["database", "python_exec"],
+            )
+        )
         self._db = DatabaseTool()
 
     async def execute(self, task: str, context: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -132,18 +138,20 @@ class DataAgent(BaseAgent):
 
 class DevOpsAgent(BaseAgent):
     def __init__(self) -> None:
-        super().__init__(AgentConfig(
-            name="DevOps Agent",
-            agent_type=AgentType.DEVOPS,
-            description="Manages infrastructure, deployments, and cloud services",
-            capabilities=[
-                AgentCapability("deployment", "Deploy applications", ["api_client"]),
-                AgentCapability("infrastructure", "Manage infrastructure", ["api_client", "python_exec"]),
-                AgentCapability("monitoring", "Check system health", ["api_client"]),
-            ],
-            allowed_tools=["api_client", "python_exec"],
-            max_cost_usd=15.0,
-        ))
+        super().__init__(
+            AgentConfig(
+                name="DevOps Agent",
+                agent_type=AgentType.DEVOPS,
+                description="Manages infrastructure, deployments, and cloud services",
+                capabilities=[
+                    AgentCapability("deployment", "Deploy applications", ["api_client"]),
+                    AgentCapability("infrastructure", "Manage infrastructure", ["api_client", "python_exec"]),
+                    AgentCapability("monitoring", "Check system health", ["api_client"]),
+                ],
+                allowed_tools=["api_client", "python_exec"],
+                max_cost_usd=15.0,
+            )
+        )
         self._api = APIClientTool()
 
     async def execute(self, task: str, context: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -173,16 +181,18 @@ class DevOpsAgent(BaseAgent):
 
 class SecurityAgent(BaseAgent):
     def __init__(self) -> None:
-        super().__init__(AgentConfig(
-            name="Security Agent",
-            agent_type=AgentType.SECURITY,
-            description="Performs security audits and vulnerability scans",
-            capabilities=[
-                AgentCapability("security_audit", "Audit code for vulnerabilities", ["python_exec"]),
-                AgentCapability("dependency_scan", "Scan dependencies", ["python_exec", "search"]),
-            ],
-            allowed_tools=["python_exec", "search"],
-        ))
+        super().__init__(
+            AgentConfig(
+                name="Security Agent",
+                agent_type=AgentType.SECURITY,
+                description="Performs security audits and vulnerability scans",
+                capabilities=[
+                    AgentCapability("security_audit", "Audit code for vulnerabilities", ["python_exec"]),
+                    AgentCapability("dependency_scan", "Scan dependencies", ["python_exec", "search"]),
+                ],
+                allowed_tools=["python_exec", "search"],
+            )
+        )
         self._search = SearchTool()
 
     async def execute(self, task: str, context: dict[str, Any] | None = None) -> dict[str, Any]:

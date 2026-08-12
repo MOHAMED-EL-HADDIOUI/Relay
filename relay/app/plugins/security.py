@@ -62,9 +62,11 @@ class PluginSecurity:
         return list(self._audit_log)
 
     def _audit(self, plugin_id: str, action: str, details: dict[str, Any]) -> None:
-        self._audit_log.append({
-            "plugin_id": plugin_id,
-            "action": action,
-            "timestamp": time.time(),
-            "details": details,
-        })
+        self._audit_log.append(
+            {
+                "plugin_id": plugin_id,
+                "action": action,
+                "timestamp": time.time(),
+                "details": details,
+            }
+        )

@@ -26,6 +26,7 @@ from app.stress.scenarios.worker_crash import WorkerCrashScenario
 
 # === Model Tests ===
 
+
 def test_stress_status():
     assert StressStatus.PENDING.value == "pending"
     assert StressStatus.COMPLETED.value == "completed"
@@ -71,8 +72,12 @@ def test_stress_report_rates():
     report = StressReport(run_id="test")
     report.results = [
         StressResult(
-            scenario_id="s1", scenario_type=ScenarioType.CONCURRENT,
-            status=StressStatus.COMPLETED, total_tasks=100, completed_tasks=90, failed_tasks=10,
+            scenario_id="s1",
+            scenario_type=ScenarioType.CONCURRENT,
+            status=StressStatus.COMPLETED,
+            total_tasks=100,
+            completed_tasks=90,
+            failed_tasks=10,
         ),
     ]
     assert report.overall_success_rate == 0.9
@@ -86,6 +91,7 @@ def test_latency_percentiles():
 
 
 # === Metrics Tests ===
+
 
 def test_metrics_collector():
     m = MetricsCollector()
@@ -120,6 +126,7 @@ def test_metrics_throughput():
     m = MetricsCollector()
     m.start()
     import time
+
     time.sleep(0.01)
     m.record_success()
     m.record_success()
@@ -160,12 +167,14 @@ def test_metrics_recovery():
     m = MetricsCollector()
     m.start_recovery()
     import time
+
     time.sleep(0.01)
     m.stop_recovery()
     assert m.recovery_time_ms > 0
 
 
 # === Scenario Tests ===
+
 
 def test_all_scenarios_registered():
     assert len(ALL_SCENARIOS) >= 12
@@ -180,12 +189,15 @@ def test_scenario_ids_unique():
 @pytest.mark.asyncio
 async def test_concurrent_scenario_execute():
     from unittest.mock import AsyncMock, MagicMock
+
     s = ConcurrentTaskScenario(concurrency=5)
     mock_plan = MagicMock()
     mock_plan.steps = [MagicMock(tool=MagicMock(value="search"))]
     context = {
         "planner": AsyncMock(plan=AsyncMock(return_value=mock_plan)),
-        "router": AsyncMock(route_async=AsyncMock(return_value=MagicMock(tool=MagicMock(value="search"), confidence=0.9))),
+        "router": AsyncMock(
+            route_async=AsyncMock(return_value=MagicMock(tool=MagicMock(value="search"), confidence=0.9))
+        ),
         "permission_checker": MagicMock(classify_risk=MagicMock(return_value=MagicMock(value="LOW"))),
     }
     result = await s.execute(context)
@@ -258,6 +270,7 @@ async def test_multi_agent_execute():
 
 # === Reliability Score Tests ===
 
+
 def test_reliability_score():
     score = ReliabilityScore()
     report = StressReport(run_id="test")
@@ -291,19 +304,24 @@ def test_reliability_empty_report():
 
 # === Report Tests ===
 
+
 def test_report_json():
     gen = StressReportGenerator()
     report = StressReport(run_id="test", started_at=datetime.utcnow())
     report.results = [
         StressResult(
-            scenario_id="s1", scenario_type=ScenarioType.CONCURRENT,
-            status=StressStatus.COMPLETED, total_tasks=100, completed_tasks=95,
+            scenario_id="s1",
+            scenario_type=ScenarioType.CONCURRENT,
+            status=StressStatus.COMPLETED,
+            total_tasks=100,
+            completed_tasks=95,
             latency=LatencyPercentiles(p50=10, p95=50, p99=100),
         ),
     ]
     report.reliability_score = {"overall_score": 85, "grade": "B+", "breakdown": {}}
     json_str = gen.generate_json(report)
     import json
+
     data = json.loads(json_str)
     assert data["run_id"] == "test"
     assert data["summary"]["total_scenarios"] == 1
@@ -314,8 +332,11 @@ def test_report_html():
     report = StressReport(run_id="test", started_at=datetime.utcnow())
     report.results = [
         StressResult(
-            scenario_id="s1", scenario_type=ScenarioType.CONCURRENT,
-            status=StressStatus.COMPLETED, total_tasks=100, completed_tasks=95,
+            scenario_id="s1",
+            scenario_type=ScenarioType.CONCURRENT,
+            status=StressStatus.COMPLETED,
+            total_tasks=100,
+            completed_tasks=95,
             latency=LatencyPercentiles(p50=10, p95=50, p99=100),
         ),
     ]

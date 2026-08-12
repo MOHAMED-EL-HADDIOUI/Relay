@@ -13,7 +13,14 @@ def test_llm_message_system():
 
 
 def test_llm_response():
-    resp = LLMResponse(content="response text", model="test-model", provider="claude", input_tokens=10, output_tokens=20, total_tokens=30)
+    resp = LLMResponse(
+        content="response text",
+        model="test-model",
+        provider="claude",
+        input_tokens=10,
+        output_tokens=20,
+        total_tokens=30,
+    )
     assert resp.content == "response text"
     assert resp.model == "test-model"
     assert resp.provider == "claude"

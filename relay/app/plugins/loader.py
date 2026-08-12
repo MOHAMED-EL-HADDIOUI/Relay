@@ -35,7 +35,9 @@ class PluginLoader:
 
         return manifest, plugin_class
 
-    def load_from_dict(self, data: dict[str, Any], plugin_class: type[PluginBase]) -> tuple[PluginManifest, type[PluginBase]]:
+    def load_from_dict(
+        self, data: dict[str, Any], plugin_class: type[PluginBase]
+    ) -> tuple[PluginManifest, type[PluginBase]]:
         manifest = PluginManifest.from_dict(data)
         errors = manifest.validate()
         if errors:
@@ -63,11 +65,6 @@ class PluginLoader:
         base = type_map.get(plugin_type, PluginBase)
         for attr_name in dir(module):
             attr = getattr(module, attr_name)
-            if (
-                isinstance(attr, type)
-                and issubclass(attr, base)
-                and attr is not base
-                and not attr_name.startswith("_")
-            ):
+            if isinstance(attr, type) and issubclass(attr, base) and attr is not base and not attr_name.startswith("_"):
                 return attr
         return None

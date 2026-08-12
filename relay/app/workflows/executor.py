@@ -96,10 +96,7 @@ class WorkflowExecutor:
 
         while len(completed) < len(workflow.steps) and iteration < max_iterations:
             iteration += 1
-            ready = [
-                s for s in workflow.steps
-                if s.id not in completed and all(d in completed for d in s.dependencies)
-            ]
+            ready = [s for s in workflow.steps if s.id not in completed and all(d in completed for d in s.dependencies)]
 
             if not ready:
                 break
@@ -162,9 +159,7 @@ class WorkflowExecutor:
                 # wired in (e.g. via a registered approval handler), the step
                 # must not proceed as if a human approved it.
                 if "approval" not in self._step_handlers:
-                    raise RuntimeError(
-                        f"Step '{step.id}' requires approval but no approval handler is registered"
-                    )
+                    raise RuntimeError(f"Step '{step.id}' requires approval but no approval handler is registered")
                 decision = await self._step_handlers["approval"](context)
                 if not decision.get("approved"):
                     raise RuntimeError(
@@ -184,9 +179,7 @@ class WorkflowExecutor:
                 # An approval step is only satisfied by a real decision, never
                 # by a system auto-approve.
                 if "approval" not in self._step_handlers:
-                    raise RuntimeError(
-                        f"Approval step '{step.id}' requires a registered approval handler"
-                    )
+                    raise RuntimeError(f"Approval step '{step.id}' requires a registered approval handler")
                 decision = await self._step_handlers["approval"](context)
                 if not decision.get("approved"):
                     raise RuntimeError(
@@ -271,12 +264,7 @@ class WorkflowExecutor:
             tasks.append(self._execute_single_step(sub_step, run, sub_context, 0))
 
         results = await asyncio.gather(*tasks, return_exceptions=True)
-        return {
-            "parallel_results": [
-                r.to_dict() if isinstance(r, StepResult) else {"error": str(r)}
-                for r in results
-            ]
-        }
+        return {"parallel_results": [r.to_dict() if isinstance(r, StepResult) else {"error": str(r)} for r in results]}
 
     async def _execute_condition_step(
         self,

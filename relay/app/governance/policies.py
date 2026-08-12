@@ -78,25 +78,43 @@ class PolicyEngine:
         }
 
     def load_default_policies(self) -> None:
-        self.set_policy(AgentPolicy(
-            agent_type="coding", allowed_tools=["python_exec"],
-            forbidden_tools=["database"], max_cost_usd=5.0,
-            requires_approval_for=["deploy", "production"],
-        ))
-        self.set_policy(AgentPolicy(
-            agent_type="devops", allowed_tools=["api_client", "python_exec"],
-            forbidden_actions=["delete production"], max_cost_usd=15.0,
-            requires_approval_for=["deploy", "rollback", "scale"],
-        ))
-        self.set_policy(AgentPolicy(
-            agent_type="security", allowed_tools=["python_exec", "search"],
-            max_cost_usd=5.0,
-        ))
-        self.set_policy(AgentPolicy(
-            agent_type="data", allowed_tools=["database", "python_exec"],
-            forbidden_tools=["api_client"], max_cost_usd=10.0,
-        ))
-        self.set_policy(AgentPolicy(
-            agent_type="research", allowed_tools=["search"],
-            max_cost_usd=3.0,
-        ))
+        self.set_policy(
+            AgentPolicy(
+                agent_type="coding",
+                allowed_tools=["python_exec"],
+                forbidden_tools=["database"],
+                max_cost_usd=5.0,
+                requires_approval_for=["deploy", "production"],
+            )
+        )
+        self.set_policy(
+            AgentPolicy(
+                agent_type="devops",
+                allowed_tools=["api_client", "python_exec"],
+                forbidden_actions=["delete production"],
+                max_cost_usd=15.0,
+                requires_approval_for=["deploy", "rollback", "scale"],
+            )
+        )
+        self.set_policy(
+            AgentPolicy(
+                agent_type="security",
+                allowed_tools=["python_exec", "search"],
+                max_cost_usd=5.0,
+            )
+        )
+        self.set_policy(
+            AgentPolicy(
+                agent_type="data",
+                allowed_tools=["database", "python_exec"],
+                forbidden_tools=["api_client"],
+                max_cost_usd=10.0,
+            )
+        )
+        self.set_policy(
+            AgentPolicy(
+                agent_type="research",
+                allowed_tools=["search"],
+                max_cost_usd=3.0,
+            )
+        )

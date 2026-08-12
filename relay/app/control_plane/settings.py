@@ -19,7 +19,8 @@ class OrgSettings:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "org_id": self.org_id, "default_llm": self.default_llm,
+            "org_id": self.org_id,
+            "default_llm": self.default_llm,
             "allowed_providers": self.allowed_providers,
             "budget_limit_monthly": self.budget_limit_monthly,
             "approval_required_for": self.approval_required_for,

@@ -1,4 +1,3 @@
-
 import pytest
 
 from app.tracing.spans import approval_span, critic_span, memory_span, planner_span, router_span, task_span, tool_span

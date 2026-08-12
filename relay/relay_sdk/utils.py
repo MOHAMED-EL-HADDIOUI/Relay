@@ -17,6 +17,7 @@ T = TypeVar("T")
 
 # ── Retry decorator ────────────────────────────────────────────────────────
 
+
 def retry(
     max_attempts: int = 3,
     base_delay: float = 1.0,
@@ -41,7 +42,10 @@ def retry(
                             delay = exc.retry_after
                         logger.warning(
                             "Retry %d/%d after %.1fs due to %s",
-                            attempt, max_attempts, delay, type(exc).__name__,
+                            attempt,
+                            max_attempts,
+                            delay,
+                            type(exc).__name__,
                         )
                         await asyncio.sleep(delay)
                         delay *= backoff
@@ -63,9 +67,13 @@ def retry(
                             delay = exc.retry_after
                         logger.warning(
                             "Retry %d/%d after %.1fs due to %s",
-                            attempt, max_attempts, delay, type(exc).__name__,
+                            attempt,
+                            max_attempts,
+                            delay,
+                            type(exc).__name__,
                         )
                         import time
+
                         time.sleep(delay)
                         delay *= backoff
                 raise last_exc  # type: ignore[misc]
@@ -76,6 +84,7 @@ def retry(
 
 
 # ── Pagination helper ──────────────────────────────────────────────────────
+
 
 async def paginate_all(
     fetch_fn: Callable[[int, int], Any],
@@ -108,6 +117,7 @@ async def paginate_all(
 
 
 # ── Streaming support ──────────────────────────────────────────────────────
+
 
 async def stream_response(response: Any) -> AsyncIterator[bytes]:
     """Yield chunks from an httpx streaming response.

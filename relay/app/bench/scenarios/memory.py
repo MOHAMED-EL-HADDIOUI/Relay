@@ -16,8 +16,11 @@ class MemoryStoreAndRetrieve(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=2, expected_steps_max=2)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         mem = context["shared_memory"]
@@ -37,8 +40,11 @@ class MemoryLevelAccess(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=2, expected_steps_max=3)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         mem = context["shared_memory"]
@@ -60,8 +66,11 @@ class MemorySearchRelevance(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=3, expected_steps_max=5)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         mem = context["shared_memory"]

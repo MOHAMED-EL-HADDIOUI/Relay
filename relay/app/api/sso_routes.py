@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
+from app.security.rbac import get_current_user, require_role, security
 from app.security.sso import (
     OIDCConfig,
     OIDCProvider,
@@ -13,7 +15,26 @@ from app.security.sso import (
     SSOProvider,
 )
 
-router = APIRouter(prefix="/api/v3/auth/sso", tags=["sso"])
+# Identity-provider callbacks are the only public entry points; every other
+# SSO endpoint requires an authenticated principal.
+_SSO_PUBLIC_PATH_ENDINGS = ("/callback", "/acs")
+
+
+async def _require_sso_auth(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> None:
+    if request.url.path.endswith(_SSO_PUBLIC_PATH_ENDINGS):
+        return
+    await get_current_user(credentials, x_api_key)
+
+
+router = APIRouter(
+    prefix="/api/v3/auth/sso",
+    tags=["sso"],
+    dependencies=[Depends(_require_sso_auth)],
+)
 
 _sso_manager: SSOManager | None = None
 
@@ -78,7 +99,10 @@ async def list_sso_providers() -> dict[str, Any]:
 
 
 @router.post("/oidc/configure")
-async def configure_oidc_provider(config: OIDCProviderConfigRequest) -> dict[str, Any]:
+async def configure_oidc_provider(
+    config: OIDCProviderConfigRequest,
+    user: dict = Depends(require_role("ADMIN")),
+) -> dict[str, Any]:
     manager = get_sso_manager()
     oidc_config = OIDCConfig(
         provider=OIDCProvider(config.provider),
@@ -121,14 +145,10 @@ async def oidc_login(request: OIDCLoginRequest) -> dict[str, Any]:
 async def oidc_callback(code: str, state: str) -> dict[str, Any]:
     manager = get_sso_manager()
     for _name, oidc_mgr in manager._oidc_providers.items():
-        callback_data = oidc_mgr.validate_callback(code, state)
-        if callback_data:
-            claims = {
-                "sub": f"oidc_{state[:8]}",
-                "email": f"user_{state[:8]}@example.com",
-                "name": f"SSO User {state[:8]}",
-                "roles": [],
-            }
+        # Identity is only accepted from a token exchanged at the provider and
+        # whose id_token signature + claims verified against the JWKS.
+        claims = await oidc_mgr.exchange_code(code, state)
+        if claims:
             session = oidc_mgr.map_claims_to_session(claims)
             manager.create_session(session)
             return {
@@ -141,7 +161,10 @@ async def oidc_callback(code: str, state: str) -> dict[str, Any]:
 
 
 @router.post("/saml/configure")
-async def configure_saml_provider(config: SAMLConfigRequest) -> dict[str, Any]:
+async def configure_saml_provider(
+    config: SAMLConfigRequest,
+    user: dict = Depends(require_role("ADMIN")),
+) -> dict[str, Any]:
     manager = get_sso_manager()
     saml_config = SAMLConfig(
         entity_id=config.entity_id,
@@ -198,7 +221,10 @@ async def saml_acs(provider_name: str, callback: SAMLCallbackRequest) -> dict[st
 
 
 @router.post("/logout")
-async def sso_logout(session_id: str) -> dict[str, str]:
+async def sso_logout(
+    session_id: str,
+    user: dict = Depends(require_role("ADMIN")),
+) -> dict[str, str]:
     manager = get_sso_manager()
     session = manager.get_session(session_id)
     if not session:
@@ -216,7 +242,10 @@ async def sso_logout(session_id: str) -> dict[str, str]:
 
 
 @router.get("/sessions")
-async def list_sessions(org_id: str = "") -> dict[str, Any]:
+async def list_sessions(
+    org_id: str = "",
+    user: dict = Depends(require_role("ADMIN")),
+) -> dict[str, Any]:
     manager = get_sso_manager()
     sessions = manager.list_sessions(org_id=org_id)
     return {
@@ -226,7 +255,10 @@ async def list_sessions(org_id: str = "") -> dict[str, Any]:
 
 
 @router.get("/sessions/{session_id}")
-async def get_session(session_id: str) -> dict[str, Any]:
+async def get_session(
+    session_id: str,
+    user: dict = Depends(require_role("ADMIN")),
+) -> dict[str, Any]:
     manager = get_sso_manager()
     session = manager.get_session(session_id)
     if not session:

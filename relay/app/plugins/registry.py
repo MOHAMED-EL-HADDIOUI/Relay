@@ -78,10 +78,7 @@ class PluginRegistry:
 
     def search(self, query: str) -> list[PluginRecord]:
         q = query.lower()
-        return [
-            r for r in self._plugins.values()
-            if q in r.name.lower() or q in r.plugin_type.value
-        ]
+        return [r for r in self._plugins.values() if q in r.name.lower() or q in r.plugin_type.value]
 
     def count(self, plugin_type: PluginType | None = None) -> int:
         if plugin_type:
@@ -89,12 +86,14 @@ class PluginRegistry:
         return len(self._plugins)
 
     def _log_event(self, plugin_id: str, event: str, details: dict[str, Any]) -> None:
-        self._events.append({
-            "plugin_id": plugin_id,
-            "event": event,
-            "timestamp": time.time(),
-            "details": details,
-        })
+        self._events.append(
+            {
+                "plugin_id": plugin_id,
+                "event": event,
+                "timestamp": time.time(),
+                "details": details,
+            }
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {

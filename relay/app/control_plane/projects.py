@@ -27,7 +27,11 @@ class Project:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "org_id": self.org_id, "workspace_id": self.workspace_id,
-            "name": self.name, "slug": self.slug, "status": self.status.value,
+            "id": self.id,
+            "org_id": self.org_id,
+            "workspace_id": self.workspace_id,
+            "name": self.name,
+            "slug": self.slug,
+            "status": self.status.value,
             "created_at": self.created_at,
         }

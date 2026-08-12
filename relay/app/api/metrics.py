@@ -391,8 +391,16 @@ class MetricsCollector:
         tool_call_duration_seconds.labels(tool_name=tool_name).observe(duration)
 
     # ── LLM ───────────────────────────────────────────────────────────────
-    def record_llm_call(self, provider: str, model: str, status: str, duration: float,
-                        tokens_in: int = 0, tokens_out: int = 0, cost_usd: float = 0.0) -> None:
+    def record_llm_call(
+        self,
+        provider: str,
+        model: str,
+        status: str,
+        duration: float,
+        tokens_in: int = 0,
+        tokens_out: int = 0,
+        cost_usd: float = 0.0,
+    ) -> None:
         llm_calls_total.labels(provider=provider, model=model, status=status).inc()
         llm_call_duration_seconds.labels(provider=provider, model=model).observe(duration)
         if tokens_in > 0:

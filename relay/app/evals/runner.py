@@ -19,9 +19,7 @@ class EvalRunner:
         self._executor = executor
         self._scorer = EvalScorer()
 
-    async def run_dataset(
-        self, dataset: EvalDataset, categories: list[str] | None = None
-    ) -> dict[str, Any]:
+    async def run_dataset(self, dataset: EvalDataset, categories: list[str] | None = None) -> dict[str, Any]:
         cases = dataset.get_cases()
         if categories:
             cases = [c for c in cases if c.category in categories]
@@ -46,9 +44,11 @@ class EvalRunner:
 
         try:
             from app.models.schemas import TaskCreate
+
             task_response = await self._executor.create_task(TaskCreate(task=case.task))
 
             import asyncio
+
             await asyncio.sleep(2)
 
             task_detail = self._executor.get_task(task_response.task_id)

@@ -10,10 +10,13 @@ from app.models.schemas import Plan, PlanStep, RiskLevel, ToolType
 @pytest.mark.asyncio
 async def test_planner_apply_critique_multiple_issues():
     p = PlannerAgent()
-    plan = Plan(goal="test", steps=[
-        PlanStep(id=1, action="step 1", tool=ToolType.SEARCH),
-        PlanStep(id=2, action="step 2", tool=ToolType.DATABASE),
-    ])
+    plan = Plan(
+        goal="test",
+        steps=[
+            PlanStep(id=1, action="step 1", tool=ToolType.SEARCH),
+            PlanStep(id=2, action="step 2", tool=ToolType.DATABASE),
+        ],
+    )
     critique = {
         "approved": False,
         "issues": [
@@ -37,12 +40,18 @@ async def test_planner_full_plan_with_rejection():
         call_count += 1
         if call_count == 1:
             # Generate plan
-            return MagicMock(content='{"goal": "test", "steps": [{"id": 1, "action": "search", "tool": "search", "risk_level": "LOW"}]}')
+            return MagicMock(
+                content='{"goal": "test", "steps": [{"id": 1, "action": "search", "tool": "search", "risk_level": "LOW"}]}'
+            )
         elif call_count == 2:
             # Critique rejects
-            return MagicMock(content='{"approved": false, "issues": [{"step_id": 1, "severity": "critical", "message": "risk", "suggestion": "requires approval"}], "requires_approval": [1]}')
+            return MagicMock(
+                content='{"approved": false, "issues": [{"step_id": 1, "severity": "critical", "message": "risk", "suggestion": "requires approval"}], "requires_approval": [1]}'
+            )
         else:
-            return MagicMock(content='{"goal": "test", "steps": [{"id": 1, "action": "search", "tool": "search", "risk_level": "LOW"}]}')
+            return MagicMock(
+                content='{"goal": "test", "steps": [{"id": 1, "action": "search", "tool": "search", "risk_level": "LOW"}]}'
+            )
 
     mock_llm.generate = AsyncMock(side_effect=side_effect)
     p._llm = mock_llm
@@ -54,15 +63,18 @@ async def test_planner_full_plan_with_rejection():
 async def test_replan_with_previous_plan():
     p = PlannerAgent()
     mock_llm = MagicMock()
-    mock_llm.generate = AsyncMock(return_value=MagicMock(
-        content='{"goal": "test", "steps": [{"id": 3, "action": "new step", "tool": "search"}]}'
-    ))
+    mock_llm.generate = AsyncMock(
+        return_value=MagicMock(content='{"goal": "test", "steps": [{"id": 3, "action": "new step", "tool": "search"}]}')
+    )
     p._llm = mock_llm
 
-    prev_plan = Plan(goal="test", steps=[
-        PlanStep(id=1, action="done", tool=ToolType.SEARCH),
-        PlanStep(id=2, action="failed", tool=ToolType.DATABASE),
-    ])
+    prev_plan = Plan(
+        goal="test",
+        steps=[
+            PlanStep(id=1, action="done", tool=ToolType.SEARCH),
+            PlanStep(id=2, action="failed", tool=ToolType.DATABASE),
+        ],
+    )
     plan = await p.replan("test", completed_steps=[1], failed_step=2, error="failed", previous_plan=prev_plan)
     assert plan.goal == "test"
 
@@ -74,22 +86,26 @@ class MockVectorMemory:
 
     async def store(self, content, category="episodic", source_task_id=None, importance_score=0.5, metadata=None):
         from dataclasses import dataclass
+
         @dataclass
         class Entry:
             id: str
             content: str
             category: str
+
         entry = Entry(id=f"m-{len(self.entries)}", content=content, category=category)
         self.entries.append(entry)
         return entry
 
     async def search(self, query, k=5, category=None):
         from dataclasses import dataclass
+
         @dataclass
         class Result:
             content: str
             score: float
             metadata: dict
+
         return self.search_results[:k]
 
     async def cleanup_expired(self):
@@ -100,9 +116,9 @@ class MockVectorMemory:
 async def test_lifecycle_compress_with_llm():
     vm = MockVectorMemory()
     vm.search_results = [
-        type('R', (), {'content': 'r1', 'score': 0.9, 'metadata': {}})(),
-        type('R', (), {'content': 'r2', 'score': 0.8, 'metadata': {}})(),
-        type('R', (), {'content': 'r3', 'score': 0.7, 'metadata': {}})(),
+        type("R", (), {"content": "r1", "score": 0.9, "metadata": {}})(),
+        type("R", (), {"content": "r2", "score": 0.8, "metadata": {}})(),
+        type("R", (), {"content": "r3", "score": 0.7, "metadata": {}})(),
     ]
     mock_llm = MagicMock()
     mock_llm.generate = AsyncMock(return_value=MagicMock(content="Summary of 3 memories"))
@@ -116,9 +132,9 @@ async def test_lifecycle_compress_with_llm():
 async def test_lifecycle_compress_summary_no_llm():
     vm = MockVectorMemory()
     vm.search_results = [
-        type('R', (), {'content': 'r1', 'score': 0.9, 'metadata': {}})(),
-        type('R', (), {'content': 'r2', 'score': 0.8, 'metadata': {}})(),
-        type('R', (), {'content': 'r3', 'score': 0.7, 'metadata': {}})(),
+        type("R", (), {"content": "r1", "score": 0.9, "metadata": {}})(),
+        type("R", (), {"content": "r2", "score": 0.8, "metadata": {}})(),
+        type("R", (), {"content": "r3", "score": 0.7, "metadata": {}})(),
     ]
     lc = MemoryLifecycle(vector_memory=vm)
     entry_id = await lc.compress("task-1")

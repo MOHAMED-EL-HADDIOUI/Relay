@@ -148,9 +148,7 @@ class LLMManager:
         by_provider: dict[str, dict[str, Any]] = {}
         for record in self._usage_log:
             if record.provider not in by_provider:
-                by_provider[record.provider] = {
-                    "tokens": 0, "cost_usd": 0.0, "calls": 0
-                }
+                by_provider[record.provider] = {"tokens": 0, "cost_usd": 0.0, "calls": 0}
             by_provider[record.provider]["tokens"] += record.total_tokens
             by_provider[record.provider]["cost_usd"] += record.cost_usd
             by_provider[record.provider]["calls"] += 1

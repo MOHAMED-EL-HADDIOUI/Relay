@@ -2,20 +2,34 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.security.rbac import Permission, require_permission
 from app.stress.cli import build_context
 from app.stress.models import StressConfig, StressReport, StressResult
 from app.stress.reports import StressReportGenerator
 from app.stress.runner import StressRunner
 from app.stress.scenarios import ALL_SCENARIOS
 
-router = APIRouter(prefix="/api/v3/stress", tags=["stress"])
+router = APIRouter(
+    prefix="/api/v3/stress", tags=["stress"], dependencies=[Depends(require_permission(Permission.METRICS_READ))]
+)
 
 # In-memory store of completed stress runs. No persistence is claimed; a
 # process restart clears history.
 _reports: dict[str, StressReport] = {}
+
+# Cap held reports so an unbounded attacker-created store cannot grow without limit.
+_MAX_REPORTS = 200
+
+
+def _store_report(report: StressReport) -> None:
+    _reports[report.run_id] = report
+    while len(_reports) > _MAX_REPORTS:
+        oldest = next(iter(_reports))
+        del _reports[oldest]
+
 
 _REPORT_GENERATOR = StressReportGenerator()
 
@@ -39,7 +53,7 @@ _TYPE_ALIASES = {
 
 class StressRunRequest(BaseModel):
     scenario_types: list[str] = Field(default_factory=lambda: _DEFAULT_TYPES)
-    duration_seconds: float = 300.0
+    duration_seconds: float = Field(300.0, gt=0, le=3600)
     chaos: bool = False
 
 
@@ -118,7 +132,7 @@ async def run_stress_test(req: StressRunRequest) -> dict[str, Any]:
     types = sorted({_TYPE_ALIASES.get(t, t) for t in req.scenario_types})
     report = await runner.run_all(scenario_types=types)
 
-    _reports[report.run_id] = report
+    _store_report(report)
 
     return {
         "status": "completed",

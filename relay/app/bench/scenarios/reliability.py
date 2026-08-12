@@ -17,11 +17,15 @@ class CircuitBreakerTrip(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=3, expected_steps_max=5)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         from app.reliability.circuit_breaker import CircuitBreaker
+
         cb = CircuitBreaker("test-cb", failure_threshold=3)
         for _ in range(3):
             with contextlib.suppress(Exception):
@@ -40,11 +44,15 @@ class CheckpointSaveRestore(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=2, expected_steps_max=2)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         from app.reliability.checkpoint import CheckpointManager
+
         mgr = CheckpointManager()
         cp_id = mgr.save("wf-1", {"step": 1, "status": "running"})
         restored = mgr.load_checkpoint("wf-1", cp_id)
@@ -62,11 +70,15 @@ class IdempotencyGuard(BenchmarkScenario):
     def expectation(self):
         return ScenarioExpectation(expected_steps_min=2, expected_steps_max=2)
 
-    async def setup(self) -> None: pass
-    async def teardown(self) -> None: pass
+    async def setup(self) -> None:
+        pass
+
+    async def teardown(self) -> None:
+        pass
 
     async def execute(self, context: dict[str, Any]) -> dict[str, Any]:
         from app.reliability.idempotency import IdempotencyGuard
+
         guard = IdempotencyGuard()
         guard.record("op-1", {"data": "test"}, {"result": "done"})
         first = guard.check("op-1", {"data": "test"})

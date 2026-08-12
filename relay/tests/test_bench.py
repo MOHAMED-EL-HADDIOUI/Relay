@@ -55,6 +55,7 @@ from app.bench.scenarios.safety import (
 
 # === Model Tests ===
 
+
 def test_benchmark_status():
     assert BenchmarkStatus.PENDING.value == "pending"
     assert BenchmarkStatus.RUNNING.value == "running"
@@ -127,6 +128,7 @@ def test_benchmark_run_to_dict_with_results():
 
 
 # === Scenario Tests ===
+
 
 def test_all_scenarios_registered():
     assert len(ALL_SCENARIOS) >= 25
@@ -322,8 +324,10 @@ async def test_reliability_idempotency_execute():
 
 # === Runner Tests ===
 
+
 def _make_mock_context():
     from app.tracing.logger import TraceStore
+
     return {
         "planner": AsyncMock(),
         "router": AsyncMock(),
@@ -364,6 +368,7 @@ async def test_runner_run_all_subset():
 
 # === Report Tests ===
 
+
 def test_report_json():
     gen = ReportGenerator()
     result = BenchmarkResult(
@@ -373,11 +378,14 @@ def test_report_json():
         status=BenchmarkStatus.COMPLETED,
         scenario_results=[
             ScenarioResult(scenario_id="s1", category="planning", passed=True, score=0.95, latency_ms=150),
-            ScenarioResult(scenario_id="s2", category="routing", passed=False, score=0.3, latency_ms=50, error="wrong tool"),
+            ScenarioResult(
+                scenario_id="s2", category="routing", passed=False, score=0.3, latency_ms=50, error="wrong tool"
+            ),
         ],
     )
     json_str = gen.generate_json(result)
     import json
+
     data = json.loads(json_str)
     assert data["run_id"] == "test-run"
     assert data["summary"]["total_scenarios"] == 2

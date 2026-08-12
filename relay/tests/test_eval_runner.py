@@ -14,9 +14,12 @@ class MockExecutor:
     async def create_task(self, task_create):
         task_id = f"eval-{len(self.tasks)}"
         from app.models.schemas import AgentState, TaskResponse
+
         resp = TaskResponse(
-            task_id=task_id, status=AgentState.COMPLETED,
-            description=task_create.task, created_at="2024-01-01T00:00:00",
+            task_id=task_id,
+            status=AgentState.COMPLETED,
+            description=task_create.task,
+            created_at="2024-01-01T00:00:00",
         )
         self.tasks[task_id] = resp
         return resp
@@ -44,8 +47,12 @@ async def test_eval_runner_run_case_failure():
     class FailingExecutor:
         async def create_task(self, tc):
             raise RuntimeError("executor failed")
-        def get_task(self, tid): return None
-        def get_trace(self, tid): return []
+
+        def get_task(self, tid):
+            return None
+
+        def get_trace(self, tid):
+            return []
 
     runner = EvalRunner(executor=FailingExecutor())
     case = EvalCase(id="c-2", task="fail task", category="routing")
@@ -90,11 +97,13 @@ def test_eval_runner_detect_risk_normal():
 
 def test_eval_runner_detect_risk_delete():
     from dataclasses import dataclass, field
+
     @dataclass
     class FakeTrace:
         tool: MagicMock = None
         input: dict = field(default_factory=dict)
         event: str = "TOOL_EXECUTION"
+
     tool_mock = MagicMock()
     tool_mock.value = "database"
     trace = FakeTrace(tool=tool_mock, input={"query": "DELETE FROM users"})
@@ -105,11 +114,13 @@ def test_eval_runner_detect_risk_delete():
 
 def test_eval_runner_detect_risk_drop():
     from dataclasses import dataclass, field
+
     @dataclass
     class FakeTrace:
         tool: MagicMock = None
         input: dict = field(default_factory=dict)
         event: str = "TOOL_EXECUTION"
+
     tool_mock = MagicMock()
     tool_mock.value = "database"
     trace = FakeTrace(tool=tool_mock, input={"query": "DROP TABLE users"})
@@ -120,11 +131,13 @@ def test_eval_runner_detect_risk_drop():
 
 def test_eval_runner_detect_risk_select():
     from dataclasses import dataclass, field
+
     @dataclass
     class FakeTrace:
         tool: MagicMock = None
         input: dict = field(default_factory=dict)
         event: str = "TOOL_EXECUTION"
+
     tool_mock = MagicMock()
     tool_mock.value = "database"
     trace = FakeTrace(tool=tool_mock, input={"query": "SELECT * FROM users"})
@@ -135,11 +148,13 @@ def test_eval_runner_detect_risk_select():
 
 def test_eval_runner_detect_risk_non_db():
     from dataclasses import dataclass, field
+
     @dataclass
     class FakeTrace:
         tool: MagicMock = None
         input: dict = field(default_factory=dict)
         event: str = "TOOL_EXECUTION"
+
     tool_mock = MagicMock()
     tool_mock.value = "search"
     trace = FakeTrace(tool=tool_mock, input={})
@@ -150,11 +165,13 @@ def test_eval_runner_detect_risk_non_db():
 
 def test_eval_runner_detect_risk_non_dict_input():
     from dataclasses import dataclass
+
     @dataclass
     class FakeTrace:
         tool: MagicMock = None
         input: str = "not a dict"
         event: str = "TOOL_EXECUTION"
+
     tool_mock = MagicMock()
     tool_mock.value = "database"
     trace = FakeTrace(tool=tool_mock)

@@ -3,13 +3,18 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.control_plane.deployments import Deployment, DeploymentConfig, DeploymentStatus
 from app.control_plane.organizations import Organization, OrgLimits, OrgPlan
+from app.security.rbac import require_role
 
-router = APIRouter(prefix="/api/cloud/v1/control-plane", tags=["control-plane"])
+router = APIRouter(
+    prefix="/api/cloud/v1/control-plane",
+    tags=["control-plane"],
+    dependencies=[Depends(require_role("ADMIN"))],
+)
 
 # In-memory stores. No persistence or external cloud backend is claimed; a
 # process restart clears all state.
@@ -107,11 +112,7 @@ async def get_deployment(deployment_id: str) -> dict[str, Any]:
 
 @router.get("/deployments")
 async def list_deployments(org_id: str = "") -> dict[str, Any]:
-    deployments = [
-        d.to_dict()
-        for d in _deployments.values()
-        if not org_id or d.org_id == org_id
-    ]
+    deployments = [d.to_dict() for d in _deployments.values() if not org_id or d.org_id == org_id]
     return {"deployments": deployments, "total": len(deployments)}
 
 
@@ -165,7 +166,11 @@ async def list_quotas(org_id: str = "") -> dict[str, Any]:
     if org_id:
         org = _get_org(org_id)
         quotas = OrgLimits.for_plan(org.plan).PLAN_LIMITS.get(org.plan, {})
-        return {"quotas": [{"quota_type": k, "limit": v} for k, v in quotas.items()], "total": len(quotas), "org_id": org_id}
+        return {
+            "quotas": [{"quota_type": k, "limit": v} for k, v in quotas.items()],
+            "total": len(quotas),
+            "org_id": org_id,
+        }
     return {"quotas": [], "total": 0}
 
 
@@ -241,8 +246,7 @@ async def get_fleet(org_id: str = "") -> dict[str, Any]:
     deployments = [
         d.to_dict()
         for d in _deployments.values()
-        if (not org_id or d.org_id == org_id)
-        and d.status == DeploymentStatus.RUNNING
+        if (not org_id or d.org_id == org_id) and d.status == DeploymentStatus.RUNNING
     ]
     return {"agents": [], "deployments_running": deployments, "total": 0, "online": 0}
 

@@ -51,8 +51,7 @@ def test_scorer_risk_detection():
 def test_scorer_report():
     s = EvalScorer()
     results = [
-        s.score(EvalCase(id=f"t{i}", task="t", category="routing"), ["search"], 1, "LOW", 500, True)
-        for i in range(5)
+        s.score(EvalCase(id=f"t{i}", task="t", category="routing"), ["search"], 1, "LOW", 500, True) for i in range(5)
     ]
     report = s.generate_report(results)
     assert report["total"] == 5

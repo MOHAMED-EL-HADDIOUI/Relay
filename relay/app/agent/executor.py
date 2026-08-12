@@ -208,16 +208,12 @@ class AgentExecutor:
                 error=str(e),
             )
 
-    async def _execute_step(
-        self, task_id: str, step: PlanStep, sm: StateMachine
-    ) -> dict[str, Any]:
+    async def _execute_step(self, task_id: str, step: PlanStep, sm: StateMachine) -> dict[str, Any]:
         """Execute a single plan step."""
         start_time = time.time()
 
         # Check permissions and risk
-        risk_level = self.permission_checker.classify_risk(
-            step.tool, step.parameters
-        )
+        risk_level = self.permission_checker.classify_risk(step.tool, step.parameters)
 
         # Check if approval is needed
         if self.permission_checker.requires_approval(risk_level):

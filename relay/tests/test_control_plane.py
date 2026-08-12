@@ -1,5 +1,7 @@
 import time
 
+from fastapi.testclient import TestClient
+
 from app.control_plane.audit import AuditEntry, AuditLog, AuditOutcome
 from app.control_plane.billing import PLAN_PRICING, BillingEngine, Invoice, InvoiceStatus
 from app.control_plane.deployments import Deployment, DeploymentConfig, DeploymentStatus
@@ -15,8 +17,10 @@ from app.control_plane.teams import Team, TeamMembership
 from app.control_plane.usage import UsageMeter, UsageRecord, UsageType
 from app.control_plane.users import OrgMembership, User, UserRole, UserStatus
 from app.control_plane.workspaces import Workspace
+from app.main import app
 
 # === Organization Tests ===
+
 
 def test_org_defaults():
     o = Organization(name="Acme", slug="acme")
@@ -56,6 +60,7 @@ def test_org_limits_custom():
 
 # === Workspace Tests ===
 
+
 def test_workspace():
     w = Workspace(org_id="org-1", name="Default", slug="default")
     assert w.org_id == "org-1"
@@ -64,6 +69,7 @@ def test_workspace():
 
 
 # === Project Tests ===
+
 
 def test_project():
     p = Project(org_id="org-1", workspace_id="ws-1", name="My Project")
@@ -78,6 +84,7 @@ def test_project_status():
 
 
 # === Deployment Tests ===
+
 
 def test_deployment():
     d = Deployment(org_id="org-1", project_id="p-1", name="prod-deploy")
@@ -112,6 +119,7 @@ def test_deployment_status_enum():
 
 # === User Tests ===
 
+
 def test_user():
     u = User(email="test@example.com", name="Test User")
     assert u.status == UserStatus.ACTIVE
@@ -137,6 +145,7 @@ def test_membership():
 
 # === Team Tests ===
 
+
 def test_team():
     t = Team(org_id="org-1", name="Engineering")
     d = t.to_dict()
@@ -150,6 +159,7 @@ def test_team_membership():
 
 
 # === Role Tests ===
+
 
 def test_role():
     r = Role(org_id="org-1", name="custom-role", permissions=["org.read", "project.read"])
@@ -177,6 +187,7 @@ def test_default_roles():
 
 # === Environment Tests ===
 
+
 def test_environment():
     e = Environment(org_id="org-1", project_id="p-1", name="prod", env_type=EnvironmentType.PRODUCTION)
     d = e.to_dict()
@@ -189,6 +200,7 @@ def test_environment_type():
 
 
 # === Fleet Tests ===
+
 
 def test_agent_instance():
     a = AgentInstance(deployment_id="d1", name="agent-1")
@@ -254,6 +266,7 @@ def test_fleet_count():
 
 # === Usage Tests ===
 
+
 def test_usage_meter_record():
     um = UsageMeter()
     rec = um.record("org-1", UsageType.LLM_PROMPT_TOKENS, 1000)
@@ -299,6 +312,7 @@ def test_usage_record_to_dict():
 
 
 # === Billing Tests ===
+
 
 def test_billing_create_invoice():
     be = BillingEngine()
@@ -354,6 +368,7 @@ def test_invoice_status():
 
 
 # === Quota Tests ===
+
 
 def test_quota_defaults():
     q = Quota(name="users", limit=10, used=3)
@@ -414,6 +429,7 @@ def test_quota_engine_utilization():
 
 # === Secret Tests ===
 
+
 def test_secret_set_get():
     sm = SecretManager()
     rec = sm.set("org-1", "API_KEY", "secret123")
@@ -460,6 +476,7 @@ def test_secret_to_dict():
 
 # === Audit Tests ===
 
+
 def test_audit_log_query():
     al = AuditLog()
     al.log("org-1", "u1", "admin@test.com", "create", "project")
@@ -505,6 +522,7 @@ def test_audit_outcome():
 
 # === Settings Tests ===
 
+
 def test_settings_defaults():
     s = OrgSettings(org_id="org-1")
     assert s.default_llm == "claude"
@@ -522,3 +540,29 @@ def test_settings_to_dict():
     d = s.to_dict()
     assert d["org_id"] == "org-1"
     assert "default_llm" in d
+
+
+# === API access control ===
+
+
+def test_control_plane_requires_auth():
+    # C3: the control plane must never be reachable without authentication.
+    with TestClient(app) as c:
+        r = c.get("/api/cloud/v1/control-plane/health")
+        assert r.status_code == 401
+
+
+def test_control_plane_requires_admin_role():
+    # C3: even authenticated non-admin principals must be refused.
+    from app.config import get_settings
+    from app.security.auth import AuthManager
+
+    settings = get_settings()
+    mgr = AuthManager(secret_key=settings.SECRET_KEY)
+    viewer_tokens = mgr.create_tokens("viewer-user", "VIEWER")
+    with TestClient(app) as c:
+        r = c.get(
+            "/api/cloud/v1/control-plane/health",
+            headers={"Authorization": f"Bearer {viewer_tokens.access_token}"},
+        )
+        assert r.status_code == 403

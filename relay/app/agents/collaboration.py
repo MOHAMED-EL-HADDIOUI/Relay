@@ -160,8 +160,7 @@ class CollaborationEngine:
             if step.status != StepStatus.PENDING:
                 continue
             deps_met = all(
-                any(s.task == dep and s.status == StepStatus.COMPLETED for s in wf.steps)
-                for dep in step.dependencies
+                any(s.task == dep and s.status == StepStatus.COMPLETED for s in wf.steps) for dep in step.dependencies
             )
             if deps_met:
                 ready.append(step)

@@ -1,4 +1,17 @@
-# Relay Enterprise v2.0 — Auditable Agent Orchestration Platform
+<p align="center">
+  <img src="assets/logo.svg" alt="Relay Logo" width="160"/>
+</p>
+
+<h1 align="center">Relay Enterprise v2.0 — Auditable Agent Orchestration Platform</h1>
+
+<p align="center">
+  <a href="https://github.com/MOHAMED-EL-HADDIOUI/Relay.git">
+    <img src="https://img.shields.io/badge/GitHub-MOHAMED--EL--HADDIOUI%2FRelay-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"/>
+  </a>
+  <a href="https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/">
+    <img src="https://img.shields.io/badge/LinkedIn-Mohamed%20El%20Haddioui-0A66C2?style=flat-square&logo=linkedin&logoColor=white" alt="LinkedIn"/>
+  </a>
+</p>
 
 Relay is a production-grade AI agent orchestration platform with enterprise security, advanced planning, hybrid tool routing, three-layer memory, and full observability.
 
@@ -15,32 +28,32 @@ Relay is a production-grade AI agent orchestration platform with enterprise secu
 └─────────────────────┬───────────────────────────────────────┘
                       │
 ┌─────────────────────▼───────────────────────────────────────┐
-│                  Task Decomposition                          │
-│              (Plan with ordered steps)                       │
+│                  Task Decomposition                         │
+│              (Plan with ordered steps)                      │
 └─────────────────────┬───────────────────────────────────────┘
                       │
 ┌─────────────────────▼───────────────────────────────────────┐
-│                   Tool Router                                │
-│          (Deterministic tool selection)                      │
+│                   Tool Router                               │
+│          (Deterministic tool selection)                     │
 └─────────────────────┬───────────────────────────────────────┘
                       │
 ┌─────────────────────▼───────────────────────────────────────┐
-│                 Tool Execution                               │
-│     (Search | Database | Python | API Client)                │
+│                 Tool Execution                              │
+│     (Search | Database | Python | API Client)               │
 └─────────────────────┬───────────────────────────────────────┘
                       │
 ┌─────────────────────▼───────────────────────────────────────┐
-│                 Memory Update                                │
-│         (Redis short-term + pgvector long-term)              │
+│                 Memory Update                               │
+│         (Redis short-term + pgvector long-term)             │
 └─────────────────────┬───────────────────────────────────────┘
                       │
 ┌─────────────────────▼───────────────────────────────────────┐
-│            Human Approval Checkpoints                        │
-│         (For HIGH/CRITICAL risk actions)                     │
+│            Human Approval Checkpoints                       │
+│         (For HIGH/CRITICAL risk actions)                    │
 └─────────────────────┬───────────────────────────────────────┘
                       │
 ┌─────────────────────▼───────────────────────────────────────┐
-│                  Final Response                              │
+│                  Final Response                             │
 └─────────────────────────────────────────────────────────────┘
 ```
 

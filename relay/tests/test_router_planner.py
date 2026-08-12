@@ -15,6 +15,7 @@ from app.models.schemas import RiskLevel, ToolType
 
 # === Router Tests ===
 
+
 def test_router_database_query():
     r = ToolRouter()
     d = r.route("SELECT * FROM users WHERE active = true")
@@ -100,6 +101,7 @@ def test_routing_rules_all_tools():
 
 # === Planner Tests ===
 
+
 def test_tool_map():
     assert TOOL_MAP["search"] == ToolType.SEARCH
     assert TOOL_MAP["database"] == ToolType.DATABASE
@@ -141,10 +143,14 @@ def test_build_plan_context_none():
 
 def test_build_plan_context_with_plan():
     from app.models.schemas import Plan, PlanStep
-    plan = Plan(goal="test", steps=[
-        PlanStep(id=1, action="step 1", tool=ToolType.SEARCH),
-        PlanStep(id=2, action="step 2", tool=ToolType.DATABASE),
-    ])
+
+    plan = Plan(
+        goal="test",
+        steps=[
+            PlanStep(id=1, action="step 1", tool=ToolType.SEARCH),
+            PlanStep(id=2, action="step 2", tool=ToolType.DATABASE),
+        ],
+    )
     p = PlannerAgent()
     ctx = p._build_plan_context(plan, [1])
     assert "COMPLETED" in ctx
@@ -220,9 +226,11 @@ def test_parse_plan():
 async def test_plan_with_llm():
     p = PlannerAgent()
     mock_llm = MagicMock()
-    mock_llm.generate = AsyncMock(return_value=MagicMock(
-        content='{"goal": "test", "steps": [{"id": 1, "action": "search", "tool": "search", "risk_level": "LOW"}]}'
-    ))
+    mock_llm.generate = AsyncMock(
+        return_value=MagicMock(
+            content='{"goal": "test", "steps": [{"id": 1, "action": "search", "tool": "search", "risk_level": "LOW"}]}'
+        )
+    )
     p._llm = mock_llm
     plan = await p.plan("test goal")
     assert plan.goal == "test goal"
@@ -233,11 +241,12 @@ async def test_plan_with_llm():
 async def test_plan_critique_approves():
     p = PlannerAgent()
     from app.models.schemas import Plan, PlanStep
+
     plan = Plan(goal="test", steps=[PlanStep(id=1, action="search", tool=ToolType.SEARCH)])
     mock_llm = MagicMock()
-    mock_llm.generate = AsyncMock(return_value=MagicMock(
-        content='{"approved": true, "issues": [], "requires_approval": []}'
-    ))
+    mock_llm.generate = AsyncMock(
+        return_value=MagicMock(content='{"approved": true, "issues": [], "requires_approval": []}')
+    )
     p._llm = mock_llm
     critique = await p._critique_plan(plan)
     assert critique["approved"] is True
@@ -247,11 +256,14 @@ async def test_plan_critique_approves():
 async def test_plan_critique_rejects():
     p = PlannerAgent()
     from app.models.schemas import Plan, PlanStep
+
     plan = Plan(goal="test", steps=[PlanStep(id=1, action="delete", tool=ToolType.DATABASE)])
     mock_llm = MagicMock()
-    mock_llm.generate = AsyncMock(return_value=MagicMock(
-        content='{"approved": false, "issues": [{"step_id": 1, "severity": "critical", "message": "destructive", "suggestion": "requires approval"}], "requires_approval": [1]}'
-    ))
+    mock_llm.generate = AsyncMock(
+        return_value=MagicMock(
+            content='{"approved": false, "issues": [{"step_id": 1, "severity": "critical", "message": "destructive", "suggestion": "requires approval"}], "requires_approval": [1]}'
+        )
+    )
     p._llm = mock_llm
     critique = await p._critique_plan(plan)
     assert critique["approved"] is False
@@ -263,6 +275,7 @@ async def test_plan_critique_rejects():
 async def test_plan_critique_fallback():
     p = PlannerAgent()
     from app.models.schemas import Plan
+
     plan = Plan(goal="test", steps=[])
     mock_llm = MagicMock()
     mock_llm.generate = AsyncMock(side_effect=RuntimeError("LLM failed"))
@@ -285,9 +298,9 @@ async def test_replan_fallback():
 async def test_replan_with_llm():
     p = PlannerAgent()
     mock_llm = MagicMock()
-    mock_llm.generate = AsyncMock(return_value=MagicMock(
-        content='{"goal": "test", "steps": [{"id": 1, "action": "new step", "tool": "search"}]}'
-    ))
+    mock_llm.generate = AsyncMock(
+        return_value=MagicMock(content='{"goal": "test", "steps": [{"id": 1, "action": "new step", "tool": "search"}]}')
+    )
     p._llm = mock_llm
     plan = await p.replan("test goal", completed_steps=[], failed_step=1, error="failed")
     assert plan.goal == "test goal"

@@ -55,11 +55,21 @@ class Settings(BaseSettings):
     ALLOWED_API_HOSTS: list[str] = []
     ALLOW_PRIVATE_API_ENDPOINTS: bool = False
 
-    # Python code execution: "docker" sandboxes and fails closed when Docker is
-    # unavailable; "auto" tries Docker and logs a warning before falling back to
-    # the host (dev convenience); "local" runs unsandboxed (dev only). Defaults
-    # to "auto" so the suite passes without Docker, but set "docker" in prod.
+    # Python code execution: "docker" sandboxes in Docker; "auto" also requires
+    # the Docker sandbox but tolerates either mode being unavailable; "local"
+    # runs unsandboxed (dev only). Execution never silently falls back from a
+    # sandbox to the host — unsandboxed execution only happens under explicit
+    # "local". Defaults to "auto" so the suite passes without Docker; set
+    # "docker" in prod.
     CODE_EXECUTION_SANDBOX_MODE: str = "auto"
+
+    # Fail-closed switch for unsandboxed execution: the explicit "local" sandbox
+    # mode is refused unless this is enabled (e.g. for local development/tests).
+    ALLOW_UNSANDBOXED_EXECUTION: bool = False
+
+    # API-key store: when set to a file path, API keys are persisted there
+    # (encrypted with a key derived from SECRET_KEY). Empty means in-memory only.
+    API_KEY_STORE_PATH: str = ""
 
     # Safety
     APPROVAL_TIMEOUT_SECONDS: int = 300
@@ -88,6 +98,7 @@ class Settings(BaseSettings):
     SAML_SSO_URL: str = ""
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from contextlib import asynccontextmanager
 
 import structlog
@@ -23,6 +24,7 @@ from app.api.routes_v2 import init_routes_v2
 from app.api.routes_v2 import router as router_v2
 from app.api.routes_v3 import init_v3
 from app.api.routes_v3 import router as router_v3
+from app.api.sso_routes import init_sso
 from app.api.sso_routes import router as sso_router
 from app.api.stress_routes import router as stress_router
 from app.api.workflow_routes import init_workflows
@@ -41,6 +43,7 @@ from app.security.auth import AuthManager
 
 # rate limiting
 from app.security.rate_limit_middleware import RateLimitMiddleware, create_rate_limiter
+from app.security.sso import SSOManager
 
 settings = get_settings()
 
@@ -87,10 +90,7 @@ def _init_v3_agents() -> None:
             name=agent.name,
             agent_type=agent.agent_type,
             description=agent.config.description,
-            capabilities=[
-                {"name": c.name, "description": c.description}
-                for c in agent.config.capabilities
-            ],
+            capabilities=[{"name": c.name, "description": c.description} for c in agent.config.capabilities],
             allowed_tools=agent.config.allowed_tools,
         )
         message_bus.register_agent(agent.agent_id)
@@ -103,11 +103,22 @@ def _init_v3_agents() -> None:
 async def lifespan(app: FastAPI):
     logger.info("relay.startup", version=settings.APP_VERSION)
 
-    # Refuse to sign tokens with the well-known development secret in production.
+    # Fail-fast startup guards so a misconfigured production deployment cannot
+    # silently boot with weak defaults.
     if not settings.DEBUG and settings.SECRET_KEY == "relay-dev-secret-key-change-in-production":
         raise RuntimeError(
             "Refusing to start: SECRET_KEY is the known development default. "
             "Set RELAY_SECRET_KEY to a strong random value before starting."
+        )
+    if not settings.DEBUG and settings.RELAY_ADMIN_USERNAME == "admin" and settings.RELAY_ADMIN_PASSWORD == "admin":
+        raise RuntimeError(
+            "Refusing to start: default bootstrap admin credentials (admin/admin). "
+            "Set RELAY_ADMIN_USERNAME/RELAY_ADMIN_PASSWORD before starting."
+        )
+    if not settings.DEBUG and "://relay:relay@" in settings.DATABASE_URL:
+        raise RuntimeError(
+            "Refusing to start: DATABASE_URL uses the default relay:relay credentials. "
+            "Set a strong database password before starting."
         )
 
     # v2 init
@@ -143,6 +154,7 @@ async def lifespan(app: FastAPI):
 
     # v4 init
     init_workflows()
+    init_sso(SSOManager())
 
     logger.info("relay.v4_initialized")
     yield
@@ -156,6 +168,11 @@ app = FastAPI(
     version="4.0.0",
     description="Relay v4.0 - Enterprise Multi-Agent Intelligence Platform",
     lifespan=lifespan,
+    # The interactive docs/schema surface is only exposed in debug builds so a
+    # production deployment does not advertise its API shape publicly.
+    docs_url="/docs" if settings.DEBUG else None,
+    redoc_url="/redoc" if settings.DEBUG else None,
+    openapi_url="/openapi.json" if settings.DEBUG else None,
 )
 
 # --- Middleware (order matters: last added = first executed) ---
@@ -175,16 +192,37 @@ app.add_middleware(
 )
 
 
-# --- Request timing middleware ---
+# --- Request timing / security-header middleware ---
+
+_X_REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+
 
 @app.middleware("http")
 async def add_timing_header(request: Request, call_next):
     import time
+
     start = time.time()
     response = await call_next(request)
     duration = time.time() - start
     response.headers["X-Response-Time"] = f"{duration:.4f}s"
-    response.headers["X-Request-ID"] = request.headers.get("X-Request-ID", "")
+
+    # Never echo an attacker-controlled X-Request-ID verbatim; accept only
+    # well-formed values and substitute a generated id otherwise.
+    request_id = request.headers.get("X-Request-ID", "")
+    if not _X_REQUEST_ID_PATTERN.match(request_id):
+        import uuid
+
+        request_id = uuid.uuid4().hex
+    response.headers["X-Request-ID"] = request_id
+
+    # Security hardening headers applied to every response.
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    if not settings.DEBUG:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
 
@@ -211,6 +249,7 @@ app.include_router(stress_router, tags=["stress"])
 
 
 # --- Health and root ---
+
 
 @app.get("/health", tags=["health"])
 async def health():

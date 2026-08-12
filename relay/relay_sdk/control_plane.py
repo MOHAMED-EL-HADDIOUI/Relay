@@ -29,7 +29,9 @@ class ControlPlaneClient:
         map_status_to_exception(resp)
         return PaginatedResponse[Organization].model_validate(resp.json())
 
-    def deployments(self, *, org_id: str | None = None, page: int = 1, page_size: int = 20) -> PaginatedResponse[Deployment]:
+    def deployments(
+        self, *, org_id: str | None = None, page: int = 1, page_size: int = 20
+    ) -> PaginatedResponse[Deployment]:
         params: dict[str, Any] = {"page": page, "page_size": page_size}
         if org_id:
             params["org_id"] = org_id
@@ -45,7 +47,9 @@ class ControlPlaneClient:
         map_status_to_exception(resp)
         return PaginatedResponse[Team].model_validate(resp.json())
 
-    def users(self, *, org_id: str | None = None, team_id: str | None = None, page: int = 1, page_size: int = 20) -> PaginatedResponse[User]:
+    def users(
+        self, *, org_id: str | None = None, team_id: str | None = None, page: int = 1, page_size: int = 20
+    ) -> PaginatedResponse[User]:
         params: dict[str, Any] = {"page": page, "page_size": page_size}
         if org_id:
             params["org_id"] = org_id
@@ -63,7 +67,9 @@ class ControlPlaneClient:
         map_status_to_exception(resp)
         return UsageRecord.model_validate(resp.json())
 
-    def audit(self, *, org_id: str | None = None, page: int = 1, page_size: int = 20, action: str | None = None) -> PaginatedResponse[AuditEntry]:
+    def audit(
+        self, *, org_id: str | None = None, page: int = 1, page_size: int = 20, action: str | None = None
+    ) -> PaginatedResponse[AuditEntry]:
         params: dict[str, Any] = {"page": page, "page_size": page_size}
         if org_id:
             params["org_id"] = org_id
@@ -85,7 +91,9 @@ class AsyncControlPlaneClient:
         map_status_to_exception(resp)
         return PaginatedResponse[Organization].model_validate(resp.json())
 
-    async def deployments(self, *, org_id: str | None = None, page: int = 1, page_size: int = 20) -> PaginatedResponse[Deployment]:
+    async def deployments(
+        self, *, org_id: str | None = None, page: int = 1, page_size: int = 20
+    ) -> PaginatedResponse[Deployment]:
         params: dict[str, Any] = {"page": page, "page_size": page_size}
         if org_id:
             params["org_id"] = org_id
@@ -101,7 +109,9 @@ class AsyncControlPlaneClient:
         map_status_to_exception(resp)
         return PaginatedResponse[Team].model_validate(resp.json())
 
-    async def users(self, *, org_id: str | None = None, team_id: str | None = None, page: int = 1, page_size: int = 20) -> PaginatedResponse[User]:
+    async def users(
+        self, *, org_id: str | None = None, team_id: str | None = None, page: int = 1, page_size: int = 20
+    ) -> PaginatedResponse[User]:
         params: dict[str, Any] = {"page": page, "page_size": page_size}
         if org_id:
             params["org_id"] = org_id
@@ -119,7 +129,9 @@ class AsyncControlPlaneClient:
         map_status_to_exception(resp)
         return UsageRecord.model_validate(resp.json())
 
-    async def audit(self, *, org_id: str | None = None, page: int = 1, page_size: int = 20, action: str | None = None) -> PaginatedResponse[AuditEntry]:
+    async def audit(
+        self, *, org_id: str | None = None, page: int = 1, page_size: int = 20, action: str | None = None
+    ) -> PaginatedResponse[AuditEntry]:
         params: dict[str, Any] = {"page": page, "page_size": page_size}
         if org_id:
             params["org_id"] = org_id

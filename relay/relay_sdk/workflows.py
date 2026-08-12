@@ -45,7 +45,9 @@ class WorkflowsClient:
         map_status_to_exception(resp)
         return Workflow.model_validate(resp.json())
 
-    def run(self, workflow_id: str, *, input_data: dict[str, Any] | None = None, metadata: dict[str, Any] | None = None) -> WorkflowRun:
+    def run(
+        self, workflow_id: str, *, input_data: dict[str, Any] | None = None, metadata: dict[str, Any] | None = None
+    ) -> WorkflowRun:
         payload: dict[str, Any] = {}
         if input_data:
             payload["input"] = input_data
@@ -78,6 +80,7 @@ class WorkflowsClient:
             return self.list(page=page, page_size=page_size, **kwargs)
 
         import asyncio
+
         return asyncio.run(paginate_all(fetch, page_size=kwargs.get("page_size", 20)))  # type: ignore
 
 
@@ -109,7 +112,9 @@ class AsyncWorkflowsClient:
         map_status_to_exception(resp)
         return Workflow.model_validate(resp.json())
 
-    async def run(self, workflow_id: str, *, input_data: dict[str, Any] | None = None, metadata: dict[str, Any] | None = None) -> WorkflowRun:
+    async def run(
+        self, workflow_id: str, *, input_data: dict[str, Any] | None = None, metadata: dict[str, Any] | None = None
+    ) -> WorkflowRun:
         payload: dict[str, Any] = {}
         if input_data:
             payload["input"] = input_data
