@@ -23,3 +23,5 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Revalidate environment ignore patterns against the updated default branch.
