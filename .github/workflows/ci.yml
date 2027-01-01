@@ -30,7 +30,7 @@ jobs:
         image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: relay
-          POSTGRES_PASSWORD: relay
+          POSTGRES_PASSWORD: ci-only-relay-test-pass-2027
           POSTGRES_DB: relay
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U relay" --health-interval 10s
