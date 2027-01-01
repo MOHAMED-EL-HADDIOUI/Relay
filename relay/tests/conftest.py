@@ -13,7 +13,8 @@ os.environ["SECRET_KEY"] = "test-secret-key-for-tests-with-32+bytes-length"
 # guards for production defaults do not trip while exercising the API.
 os.environ["RELAY_ADMIN_USERNAME"] = "admin"
 os.environ["RELAY_ADMIN_PASSWORD"] = "test-admin-password"
-os.environ["DATABASE_URL"] = "postgresql+asyncpg://relay:testpass@localhost:5432/relay"
+os.environ["DATABASE_URL"] = "postgresql+asyncpg://relay:ci-only-relay-test-pass-2027@localhost:5432/relay"
+os.environ["REDIS_URL"] = "redis://localhost:6379/1"
 
 # Tests exercise the unsandboxed execution path directly; production defaults
 # refuse it (fail closed).
